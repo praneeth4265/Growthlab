@@ -1,0 +1,186 @@
+// GrowthLab Marketing Strategy Simulator
+// Database schema — PRD §20
+// Using SQLite for local development; migrate to PostgreSQL for production
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String
+  role      String   @default("USER")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  campaigns Campaign[]
+}
+
+model Scenario {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  status    String   @default("DRAFT")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  versions ScenarioVersion[]
+}
+
+model ScenarioVersion {
+  id          String    @id @default(cuid())
+  scenarioId  String
+  version     Int
+  title       String
+  summary     String
+  industry    String
+  difficulty  String
+  durationDays Int
+  totalBudget  Float
+  learningOutcome String @default("")
+  config      String
+  publishedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  scenario  Scenario   @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  campaigns Campaign[]
+
+  @@unique([scenarioId, version])
+}
+
+model Campaign {
+  id                String   @id @default(cuid())
+  userId            String
+  scenarioVersionId String?
+  title             String
+  status            String   @default("DRAFT")
+  currentDay        Int      @default(0)
+  totalDays         Int
+  simulationSeed    String
+  engineVersion     String   @default("1.0.0")
+  configSnapshot    String
+  finalScore        Int?
+  finalGrade        String?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scenarioVersion   ScenarioVersion?  @relation(fields: [scenarioVersionId], references: [id])
+  days              CampaignDay[]
+  decisions         Decision[]
+  events            EventOccurrence[]
+  experiments       Experiment[]
+
+  @@index([userId, status, updatedAt])
+}
+
+model CampaignDay {
+  id                    String   @id @default(cuid())
+  campaignId            String
+  dayNumber             Int
+  spend                 Float    @default(0)
+  impressions           Int      @default(0)
+  reach                 Int      @default(0)
+  clicks                Int      @default(0)
+  purchases             Int      @default(0)
+  revenue               Float    @default(0)
+  cpm                   Float    @default(0)
+  ctrPercent            Float    @default(0)
+  cpc                   Float    @default(0)
+  conversionRatePercent Float    @default(0)
+  cpa                   Float?
+  roas                  Float    @default(0)
+  frequency             Float    @default(0)
+  hiddenState           String
+  createdAt             DateTime @default(now())
+
+  campaign    Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  ruleEffects RuleEffect[]
+
+  @@unique([campaignId, dayNumber])
+}
+
+model Decision {
+  id              String   @id @default(cuid())
+  campaignId      String
+  dayNumber       Int
+  type            String
+  payload         String
+  idempotencyKey  String   @unique
+  createdAt       DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, dayNumber])
+}
+
+model EventOccurrence {
+  id              String   @id @default(cuid())
+  campaignId      String
+  dayNumber       Int
+  eventKey        String
+  triggerType     String
+  visibleHeadline String
+  stateDelta      String
+  durationDays    Int      @default(1)
+  createdAt       DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, dayNumber, eventKey])
+}
+
+model RuleEffect {
+  id            String   @id @default(cuid())
+  campaignDayId String
+  code          String
+  category      String
+  magnitude     Float?
+  explanation   String
+  metadata      String
+  createdAt     DateTime @default(now())
+
+  campaignDay CampaignDay @relation(fields: [campaignDayId], references: [id], onDelete: Cascade)
+}
+
+model Experiment {
+  id             String   @id @default(cuid())
+  campaignId     String
+  startedDay     Int
+  completedDay   Int?
+  status         String   @default("RUNNING")
+  controlConfig  String
+  variantConfig  String
+  result         String?
+  appliedVariant String?
+  createdAt      DateTime @default(now())
+
+  campaign   Campaign              @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  dayResults ExperimentDayResult[]
+}
+
+model ExperimentDayResult {
+  id           String @id @default(cuid())
+  experimentId String
+  dayNumber    Int
+  arm          String
+  spend        Float  @default(0)
+  impressions  Int    @default(0)
+  clicks       Int    @default(0)
+  purchases    Int    @default(0)
+  revenue      Float  @default(0)
+
+  experiment Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+
+  @@unique([experimentId, dayNumber, arm])
+}

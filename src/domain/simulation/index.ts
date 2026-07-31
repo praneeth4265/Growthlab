@@ -1,0 +1,9 @@
+// ─── Simulation Domain Barrel Export ──────────────────────────────────────────
+export * from './types';
+export * from './constants';
+export * from './metrics';
+export * from './decisions';
+export * from './events';
+export * from './engine';
+export * from './scoring';
+export * from './explanations';

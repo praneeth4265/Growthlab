@@ -1,26 +1,217 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ─── Design System: GrowthLab ──────────────────────────────────────────── */
+
+@theme {
+  /* ─── Brand Palette ───────────────────────────────────────────────────── */
+  --color-brand-50: oklch(0.97 0.02 280);
+  --color-brand-100: oklch(0.94 0.04 280);
+  --color-brand-200: oklch(0.88 0.08 280);
+  --color-brand-300: oklch(0.78 0.12 275);
+  --color-brand-400: oklch(0.68 0.17 270);
+  --color-brand-500: oklch(0.58 0.20 268);
+  --color-brand-600: oklch(0.50 0.20 268);
+  --color-brand-700: oklch(0.42 0.18 270);
+  --color-brand-800: oklch(0.35 0.14 272);
+  --color-brand-900: oklch(0.28 0.10 274);
+
+  /* ─── Accent (Emerald-Teal) ───────────────────────────────────────────── */
+  --color-accent-50: oklch(0.97 0.02 170);
+  --color-accent-100: oklch(0.93 0.04 170);
+  --color-accent-200: oklch(0.86 0.08 168);
+  --color-accent-300: oklch(0.76 0.12 165);
+  --color-accent-400: oklch(0.66 0.16 163);
+  --color-accent-500: oklch(0.56 0.16 162);
+  --color-accent-600: oklch(0.48 0.14 162);
+  --color-accent-700: oklch(0.40 0.12 164);
+
+  /* ─── Semantic ────────────────────────────────────────────────────────── */
+  --color-success: oklch(0.60 0.16 145);
+  --color-warning: oklch(0.75 0.15 75);
+  --color-danger: oklch(0.58 0.18 25);
+  --color-info: oklch(0.62 0.14 240);
+
+  /* ─── Surface / Dark Mode System ──────────────────────────────────────── */
+  --color-surface-0: oklch(0.13 0.01 270);
+  --color-surface-1: oklch(0.17 0.01 270);
+  --color-surface-2: oklch(0.21 0.01 270);
+  --color-surface-3: oklch(0.25 0.01 270);
+  --color-surface-4: oklch(0.30 0.01 270);
+
+  --color-border-subtle: oklch(0.30 0.01 270);
+  --color-border-default: oklch(0.35 0.01 270);
+
+  --color-text-primary: oklch(0.95 0.00 0);
+  --color-text-secondary: oklch(0.70 0.00 0);
+  --color-text-tertiary: oklch(0.50 0.00 0);
+
+  /* ─── Typography ──────────────────────────────────────────────────────── */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* ─── Spacing ─────────────────────────────────────────────────────────── */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+
+  /* ─── Animations ──────────────────────────────────────────────────────── */
+  --animate-fade-in: fade-in 0.5s ease-out;
+  --animate-slide-up: slide-up 0.5s ease-out;
+  --animate-slide-down: slide-down 0.3s ease-out;
+  --animate-scale-in: scale-in 0.3s ease-out;
+  --animate-pulse-soft: pulse-soft 2s ease-in-out infinite;
+  --animate-shimmer: shimmer 2s linear infinite;
+  --animate-glow: glow 2s ease-in-out infinite alternate;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ─── Keyframes ─────────────────────────────────────────────────────────── */
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes glow {
+  from { box-shadow: 0 0 12px oklch(0.58 0.20 268 / 0.3); }
+  to { box-shadow: 0 0 24px oklch(0.58 0.20 268 / 0.5); }
+}
+
+/* ─── Global Styles ─────────────────────────────────────────────────────── */
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-surface-0);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+}
+
+/* ─── Scrollbar ─────────────────────────────────────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: oklch(0.35 0.01 270);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.45 0.01 270);
+}
+
+/* ─── Focus Ring ────────────────────────────────────────────────────────── */
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-400);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ─── Selection ─────────────────────────────────────────────────────────── */
+
+::selection {
+  background: oklch(0.58 0.20 268 / 0.3);
+  color: white;
+}
+
+/* ─── Glass Effect ──────────────────────────────────────────────────────── */
+
+.glass {
+  background: oklch(0.17 0.01 270 / 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid oklch(0.35 0.01 270 / 0.5);
+}
+
+.glass-strong {
+  background: oklch(0.17 0.01 270 / 0.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid oklch(0.35 0.01 270 / 0.6);
+}
+
+/* ─── Gradient Text ─────────────────────────────────────────────────────── */
+
+.gradient-text {
+  background: linear-gradient(135deg, var(--color-brand-300), var(--color-accent-400));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Card Hover ────────────────────────────────────────────────────────── */
+
+.card-interactive {
+  transition: all 0.2s ease;
+  border: 1px solid var(--color-border-subtle);
+}
+
+.card-interactive:hover {
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 1px var(--color-brand-500), 0 8px 25px oklch(0 0 0 / 0.2);
+  transform: translateY(-2px);
+}
+
+/* ─── KPI Card ──────────────────────────────────────────────────────────── */
+
+.kpi-up { color: var(--color-success); }
+.kpi-down { color: var(--color-danger); }
+.kpi-flat { color: var(--color-text-secondary); }
+
+/* ─── Grade Colors ──────────────────────────────────────────────────────── */
+
+.grade-S { color: oklch(0.80 0.18 85); }
+.grade-A { color: oklch(0.65 0.18 145); }
+.grade-B { color: oklch(0.62 0.14 240); }
+.grade-C { color: oklch(0.70 0.14 75); }
+.grade-D { color: oklch(0.65 0.16 45); }
+.grade-E { color: oklch(0.58 0.18 25); }
+
+/* ─── Disclaimer Banner ────────────────────────────────────────────────── */
+
+.training-disclaimer {
+  background: linear-gradient(90deg, oklch(0.75 0.15 75 / 0.12), oklch(0.75 0.15 75 / 0.06));
+  border: 1px solid oklch(0.75 0.15 75 / 0.25);
+  color: oklch(0.80 0.10 75);
+  font-size: 0.75rem;
+  padding: 0.375rem 1rem;
+  text-align: center;
 }
