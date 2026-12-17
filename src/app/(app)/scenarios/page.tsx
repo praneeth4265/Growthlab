@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { Search, Filter, BookOpen, Clock, DollarSign, ArrowRight, X, Shield, Target } from 'lucide-react';
 
 interface ScenarioCard {
@@ -18,6 +19,7 @@ interface ScenarioCard {
 
 export default function ScenarioCataloguePage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [scenarios, setScenarios] = useState<ScenarioCard[]>([]);
   const [search, setSearch] = useState('');
   const [selectedIndustry, setSelectedIndustry] = useState<string>('ALL');
@@ -25,14 +27,21 @@ export default function ScenarioCataloguePage() {
   const [selectedScenario, setSelectedScenario] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetch('/api/scenarios')
-      .then(res => res.json())
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Unable to load scenarios. Please refresh the page.');
+        return res.json();
+      })
       .then(data => {
         if (Array.isArray(data)) setScenarios(data);
       })
-      .catch(err => console.error(err))
+      .catch((err) => {
+        console.error(err);
+        setError(err.message || 'Unable to load scenarios. Please refresh the page.');
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -50,13 +59,23 @@ export default function ScenarioCataloguePage() {
       if (res.ok) {
         const preview = await res.json();
         setSelectedScenario(preview);
+      } else {
+        const data = await res.json();
+        setError(data.error || 'Unable to load this scenario preview.');
       }
     } catch (e) {
       console.error(e);
+      setError('Unable to load this scenario preview. Please try again.');
     }
   };
 
   const handleStartCampaign = async (slug: string, title: string) => {
+    if (!session?.user) {
+      router.push('/sign-in?callbackUrl=/scenarios');
+      return;
+    }
+
+    setError('');
     setStarting(true);
     try {
       const res = await fetch('/api/campaigns', {
@@ -74,9 +93,14 @@ export default function ScenarioCataloguePage() {
       if (res.ok) {
         const campaign = await res.json();
         router.push(`/campaigns/${campaign.id}/briefing`);
+        return;
       }
+
+      const data = await res.json();
+      setError(data.error || 'Unable to start this scenario. Please try again.');
     } catch (e) {
       console.error(e);
+      setError('Unable to start this scenario. Please try again.');
     } finally {
       setStarting(false);
     }
@@ -90,6 +114,12 @@ export default function ScenarioCataloguePage() {
           Choose a scenario to train specific paid-social diagnosis and decision skills.
         </p>
       </div>
+
+      {error && (
+        <p role="alert" className="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
 
       {/* Search & Filters */}
       <div className="flex flex-col sm:flex-row items-center gap-4">

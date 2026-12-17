@@ -28,6 +28,7 @@ export default function AdminScenariosPage() {
   const [versionNote, setVersionNote] = useState('');
   const [validatingId, setValidatingId] = useState<string | null>(null);
   const [validationResult, setValidationResult] = useState<any | null>(null);
+  const [error, setError] = useState('');
 
   const fetchScenarios = async () => {
     try {
@@ -35,9 +36,13 @@ export default function AdminScenariosPage() {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) setScenarios(data);
+      } else {
+        const data = await res.json();
+        setError(data.error || 'Unable to load the scenario registry.');
       }
     } catch (e) {
       console.error(e);
+      setError('Unable to load the scenario registry. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -48,14 +53,20 @@ export default function AdminScenariosPage() {
   }, []);
 
   const handleValidate = async (scenarioId: string) => {
+    setError('');
     setValidatingId(scenarioId);
     setValidationResult(null);
     try {
       const res = await fetch(`/api/admin/scenarios/${scenarioId}/validate`, { method: 'POST' });
       const data = await res.json();
-      setValidationResult({ scenarioId, data });
+      if (res.ok) {
+        setValidationResult({ scenarioId, data });
+      } else {
+        setError(data.error || 'Unable to validate this scenario.');
+      }
     } catch (e) {
       console.error(e);
+      setError('Unable to validate this scenario. Please try again.');
     } finally {
       setValidatingId(null);
     }
@@ -68,6 +79,7 @@ export default function AdminScenariosPage() {
     }
 
     try {
+      setError('');
       const res = await fetch(`/api/admin/scenarios/${scenarioId}/publish`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -85,6 +97,7 @@ export default function AdminScenariosPage() {
       }
     } catch (e) {
       console.error(e);
+      setError('Unable to publish this scenario. Please try again.');
     }
   };
 
@@ -101,6 +114,13 @@ export default function AdminScenariosPage() {
           </p>
         </div>
       </div>
+
+      {error && (
+        <p role="alert" className="flex items-center gap-2 rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-danger">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          {error}
+        </p>
+      )}
 
       {loading ? (
         <div className="text-center py-12 text-xs text-text-tertiary">Loading scenario registry...</div>

@@ -31,19 +31,29 @@ export default function CommandCentrePage({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'metrics' | 'decisions' | 'timeline'>('overview');
+  const [error, setError] = useState('');
 
   const fetchState = async () => {
     try {
       const res = await fetch(`/api/campaigns/${campaignId}`);
+      if (res.status === 401) {
+        router.replace(`/sign-in?callbackUrl=/campaigns/${campaignId}`);
+        return;
+      }
+
       if (res.ok) {
         const data = await res.json();
         setState(data);
         if (data.campaign.status === 'COMPLETED') {
           router.push(`/campaigns/${campaignId}/report`);
         }
+      } else {
+        const data = await res.json();
+        setError(data.error || 'Unable to load this campaign.');
       }
     } catch (e) {
       console.error(e);
+      setError('Unable to load this campaign. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -51,9 +61,10 @@ export default function CommandCentrePage({
 
   useEffect(() => {
     fetchState();
-  }, [campaignId]);
+  }, [campaignId, router]);
 
   const handleAdvance = async (decision: DecisionInput, idempotencyKey: string) => {
+    setError('');
     setSubmitting(true);
     try {
       const res = await fetch(`/api/campaigns/${campaignId}/advance`, {
@@ -72,21 +83,30 @@ export default function CommandCentrePage({
         await fetchState();
       } else {
         const errData = await res.json();
-        alert(errData.error || 'Failed to advance day');
+        setError(errData.error || 'Failed to advance day.');
       }
     } catch (e) {
       console.error(e);
+      setError('Unable to advance the campaign. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleStatusChange = async (action: 'pause' | 'resume' | 'abandon') => {
+    setError('');
     try {
       const res = await fetch(`/api/campaigns/${campaignId}/${action}`, { method: 'POST' });
-      if (res.ok) await fetchState();
+      if (res.ok) {
+        await fetchState();
+        return;
+      }
+
+      const data = await res.json();
+      setError(data.error || `Unable to ${action} this campaign.`);
     } catch (e) {
       console.error(e);
+      setError(`Unable to ${action} this campaign. Please try again.`);
     }
   };
 
@@ -95,7 +115,7 @@ export default function CommandCentrePage({
   }
 
   if (!state) {
-    return <div className="text-center py-12 text-xs text-danger">Campaign state not found.</div>;
+    return <div className="text-center py-12 text-xs text-danger">{error || 'Campaign state not found.'}</div>;
   }
 
   const { campaign, config, days, decisions, events } = state;
@@ -174,6 +194,12 @@ export default function CommandCentrePage({
           </div>
         </div>
       </div>
+
+      {error && (
+        <p role="alert" className="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
 
       {/* ─── Section Navigation Tabs (PRD §6 & §8) ─────────────────────── */}
       <div className="flex items-center gap-2 border-b border-border-subtle pb-2 overflow-x-auto">

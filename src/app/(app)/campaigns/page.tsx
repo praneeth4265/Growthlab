@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { FolderOpen, ArrowRight, PlusCircle, Award } from 'lucide-react';
 import { formatCurrency, formatMultiplier } from '@/domain/simulation/metrics';
 
@@ -18,18 +19,25 @@ interface CampaignItem {
 }
 
 export default function MyCampaignsPage() {
+  const router = useRouter();
   const [campaigns, setCampaigns] = useState<CampaignItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch('/api/campaigns')
-      .then(res => res.json())
+      .then(async (res) => {
+        if (res.status === 401) {
+          router.replace('/sign-in?callbackUrl=/campaigns');
+          return null;
+        }
+        return res.json();
+      })
       .then(data => {
         if (Array.isArray(data)) setCampaigns(data);
       })
       .catch(err => console.error(err))
       .finally(() => setLoading(false));
-  }, []);
+  }, [router]);
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-fade-in">

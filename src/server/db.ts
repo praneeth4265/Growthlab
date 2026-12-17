@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import { PrismaLibSql } from '@prisma/adapter-libsql';
 import path from 'path';
 
 const globalForPrisma = globalThis as unknown as {
@@ -7,8 +8,26 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient() {
-  const dbPath = process.env.DATABASE_URL
-    ? process.env.DATABASE_URL.replace(/^file:/, '')
+  const databaseUrl = process.env.TURSO_DATABASE_URL ?? process.env.DATABASE_URL;
+
+  if (databaseUrl?.startsWith('libsql://') || databaseUrl?.startsWith('https://')) {
+    const adapter = new PrismaLibSql({
+      url: databaseUrl,
+      authToken: process.env.TURSO_AUTH_TOKEN,
+    });
+
+    return new PrismaClient({
+      adapter,
+      log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
+    });
+  }
+
+  if (process.env.VERCEL) {
+    throw new Error('TURSO_DATABASE_URL is required when deploying GrowthLab to Vercel.');
+  }
+
+  const dbPath = databaseUrl
+    ? databaseUrl.replace(/^file:/, '')
     : path.resolve(process.cwd(), 'dev.db');
 
   const adapter = new PrismaBetterSqlite3({ url: dbPath });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, use } from 'react';
+import { useRouter } from 'next/navigation';
 import { FinalScorecard } from '@/components/campaign/final-scorecard';
 import { MetricTrendChart } from '@/components/campaign/metric-trend-chart';
 
@@ -10,18 +11,33 @@ export default function CampaignReportPage({
   params: Promise<{ campaignId: string }>;
 }) {
   const { campaignId } = use(params);
+  const router = useRouter();
   const [report, setReport] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetch(`/api/campaigns/${campaignId}/report`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.scoreBreakdown) setReport(data);
+      .then(async (res) => {
+        if (res.status === 401) {
+          router.replace(`/sign-in?callbackUrl=/campaigns/${campaignId}/report`);
+          return null;
+        }
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.error || 'Unable to load this report.');
+        }
+        return res.json();
       })
-      .catch(err => console.error(err))
+      .then(data => {
+        if (data?.scoreBreakdown) setReport(data);
+      })
+      .catch((err) => {
+        console.error(err);
+        setError(err.message || 'Unable to load this report.');
+      })
       .finally(() => setLoading(false));
-  }, [campaignId]);
+  }, [campaignId, router]);
 
   if (loading) {
     return <div className="text-center py-12 text-xs text-text-tertiary">Loading final report & debrief...</div>;
@@ -30,7 +46,7 @@ export default function CampaignReportPage({
   if (!report) {
     return (
       <div className="text-center py-12 text-xs text-danger">
-        Report unavailable. Campaign must be completed before viewing report.
+        {error || 'Report unavailable. Campaign must be completed before viewing report.'}
       </div>
     );
   }

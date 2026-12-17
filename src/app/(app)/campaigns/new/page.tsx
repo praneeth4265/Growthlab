@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { INDUSTRY_PRESETS, BUDGET_OPTIONS, AUDIENCE_SIZE_LABELS, LANDING_PAGE_OPTIONS, OFFER_STRENGTH_OPTIONS } from '@/domain/simulation/constants';
 import type { Industry, Difficulty } from '@/domain/simulation/types';
 import { ArrowRight, ArrowLeft, CheckCircle2, Sparkles } from 'lucide-react';
 
 export default function CustomPracticePage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
   // Form State
@@ -20,8 +22,15 @@ export default function CustomPracticePage() {
   const [offerStrength, setOfferStrength] = useState<'WEAK' | 'STANDARD' | 'STRONG'>('STANDARD');
   const [difficulty, setDifficulty] = useState<Difficulty>('MEDIUM');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleCreate = async () => {
+    if (!session?.user) {
+      router.push('/sign-in?callbackUrl=/campaigns/new');
+      return;
+    }
+
+    setError('');
     setLoading(true);
     try {
       const res = await fetch('/api/campaigns', {
@@ -42,9 +51,14 @@ export default function CustomPracticePage() {
       if (res.ok) {
         const campaign = await res.json();
         router.push(`/campaigns/${campaign.id}/briefing`);
+        return;
       }
+
+      const data = await res.json();
+      setError(data.error || 'Unable to create this campaign. Please try again.');
     } catch (e) {
       console.error(e);
+      setError('Unable to create this campaign. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -58,6 +72,12 @@ export default function CustomPracticePage() {
           Configure custom market conditions to test specific campaign scenarios.
         </p>
       </div>
+
+      {error && (
+        <p role="alert" className="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
 
       {/* Step Indicator */}
       <div className="flex items-center justify-between border-b border-border-subtle pb-4">

@@ -31,6 +31,22 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+GrowthLab uses a local SQLite database only for development. Vercel requires a hosted database because its filesystem is not persistent and `dev.db` is intentionally excluded from deployments.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Before deploying, create a libSQL/Turso database and add these Vercel environment variables for the Production, Preview, and Development environments:
+
+```text
+TURSO_DATABASE_URL=libsql://your-database-your-org.turso.io
+TURSO_AUTH_TOKEN=your-turso-auth-token
+NEXTAUTH_SECRET=a-long-random-secret
+NEXTAUTH_URL=https://your-production-domain.vercel.app
+```
+
+Then apply the schema and seed the hosted database from a terminal with the same `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` values:
+
+```bash
+npm run db:push
+npm run db:seed
+```
+
+Do not set `DATABASE_URL=file:./dev.db` in Vercel.

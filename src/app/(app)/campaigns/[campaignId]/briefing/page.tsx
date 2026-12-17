@@ -15,18 +15,33 @@ export default function CampaignBriefingPage({
   const [state, setState] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [launching, setLaunching] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetch(`/api/campaigns/${campaignId}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.config) setState(data);
+      .then(async (res) => {
+        if (res.status === 401) {
+          router.replace(`/sign-in?callbackUrl=/campaigns/${campaignId}/briefing`);
+          return null;
+        }
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.error || 'Unable to load the campaign briefing.');
+        }
+        return res.json();
       })
-      .catch(err => console.error(err))
+      .then(data => {
+        if (data?.config) setState(data);
+      })
+      .catch((err) => {
+        console.error(err);
+        setError(err.message || 'Unable to load the campaign briefing.');
+      })
       .finally(() => setLoading(false));
-  }, [campaignId]);
+  }, [campaignId, router]);
 
   const handleLaunch = async () => {
+    setError('');
     setLaunching(true);
     try {
       const res = await fetch(`/api/campaigns/${campaignId}/launch`, {
@@ -35,9 +50,14 @@ export default function CampaignBriefingPage({
 
       if (res.ok) {
         router.push(`/campaigns/${campaignId}`);
+        return;
       }
+
+      const data = await res.json();
+      setError(data.error || 'Unable to launch this campaign. Please try again.');
     } catch (e) {
       console.error(e);
+      setError('Unable to launch this campaign. Please try again.');
     } finally {
       setLaunching(false);
     }
@@ -48,7 +68,7 @@ export default function CampaignBriefingPage({
   }
 
   if (!state) {
-    return <div className="text-center py-12 text-xs text-danger">Campaign not found.</div>;
+    return <div className="text-center py-12 text-xs text-danger">{error || 'Campaign not found.'}</div>;
   }
 
   const config: CampaignConfigSnapshot = state.config;
@@ -65,6 +85,12 @@ export default function CampaignBriefingPage({
           Review business goals, audience parameters, and performance targets before launching Day 1.
         </p>
       </div>
+
+      {error && (
+        <p role="alert" className="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
 
       {/* Grid of Brief Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
