@@ -219,7 +219,9 @@ export function DemoClient() {
         </div>
       </section>
 
-      <p className="text-[11px] text-text-tertiary">Modelled · seeded from public benchmarks. Your progress is saved in this browser only.</p>
+      <p className="text-[11px] text-text-tertiary">
+        Modelled · seeded from public benchmarks (<Link href="/methodology" className="underline">sources</Link>). Your progress is saved in this browser only.
+      </p>
     </div>
   );
 }

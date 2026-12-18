@@ -1,6 +1,7 @@
 'use client';
 
 import type { D2cDayResult } from '@/domain/simulation/types';
+import { ModelledLabel } from '@/components/shared/modelled-label';
 
 interface StoreViewDay {
   dayNumber: number;
@@ -45,7 +46,7 @@ export function StoreView({ days }: { days: StoreViewDay[] }) {
     <section aria-labelledby="store-view-title" className="rounded-2xl bg-surface-1 border border-border-subtle p-5 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="store-view-title" className="text-sm font-bold text-text-primary">Ads dashboard vs your store</h2>
-        <span className="text-[10px] uppercase tracking-wider text-text-tertiary">Modelled · seeded from public benchmarks</span>
+        <ModelledLabel />
       </div>
       <table className="w-full text-xs">
         <thead>

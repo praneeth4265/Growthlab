@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Lock, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import type { EvidenceTable } from '@/domain/cases/engine';
+import { ModelledLabel } from '@/components/shared/modelled-label';
 
 interface PlayData {
   slug: string;
@@ -226,7 +227,7 @@ export default function CasePlayPage({ params }: { params: Promise<{ slug: strin
           <summary className="cursor-pointer font-semibold">How this case is scored</summary>
           <ul className="list-disc pl-5 mt-2 space-y-1">{play.rubric.map(r => <li key={r}>{r}</li>)}</ul>
         </details>
-        <p className="text-[10px] uppercase tracking-wider text-text-tertiary">Modelled · seeded from public benchmarks</p>
+        <ModelledLabel />
       </section>
 
       {error && <p role="alert" className="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}

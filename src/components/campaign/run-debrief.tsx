@@ -1,4 +1,5 @@
 import type { RunDebrief } from '@/domain/simulation/debrief';
+import { ModelledLabel } from '@/components/shared/modelled-label';
 
 const inr = (n: number) => `${n < 0 ? '−' : ''}₹${Math.abs(Math.round(n)).toLocaleString('en-IN')}`;
 
@@ -26,7 +27,7 @@ export function RunDebriefPanel({ debrief }: { debrief: RunDebrief }) {
       <div className="rounded-2xl bg-surface-1 border border-border-subtle p-6 space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="run-debrief-title" className="text-lg font-bold text-text-primary">What happened in your run</h2>
-          <span className="text-[10px] uppercase tracking-wider text-text-tertiary">Modelled · seeded from public benchmarks</span>
+          <ModelledLabel />
         </div>
         <ul className="space-y-2 text-sm text-text-secondary list-disc pl-5">
           {debrief.findings.map(f => <li key={f}>{f}</li>)}

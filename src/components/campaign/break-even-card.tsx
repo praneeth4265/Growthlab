@@ -1,4 +1,5 @@
 import type { StartingBreakEven } from '@/domain/simulation/d2c';
+import { ModelledLabel } from '@/components/shared/modelled-label';
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
@@ -9,7 +10,7 @@ export function BreakEvenCard({ breakEven }: { breakEven: StartingBreakEven }) {
     <section aria-labelledby="break-even-title" className="rounded-2xl border border-brand-500/30 bg-brand-500/5 p-6 space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="break-even-title" className="text-base font-bold text-text-primary">Break-even ROAS for this brand</h2>
-        <span className="text-[10px] uppercase tracking-wider text-text-tertiary">Modelled · seeded from public benchmarks</span>
+        <ModelledLabel />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div className="rounded-xl bg-surface-1 border border-border-subtle p-4">
