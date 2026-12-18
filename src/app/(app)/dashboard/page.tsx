@@ -1,7 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
+import { SkillMap } from '@/components/campaign/skill-map';
+import type { SkillProgress } from '@/domain/cases/skills';
 import {
   TrendingUp,
   ArrowRight,
@@ -17,6 +20,14 @@ import {
 export default function DashboardPage() {
   const { data: session } = useSession();
   const userName = session?.user?.name || 'there';
+  const [skills, setSkills] = useState<SkillProgress[] | null>(null);
+
+  useEffect(() => {
+    fetch('/api/progress')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => data && setSkills(data.skills))
+      .catch(() => undefined);
+  }, []);
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-fade-in">
@@ -134,6 +145,8 @@ export default function DashboardPage() {
           ))}
         </div>
       </div>
+
+      {skills && <SkillMap skills={skills} />}
 
       {/* ─── Quick Actions ─────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

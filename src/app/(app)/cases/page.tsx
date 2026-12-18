@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Stethoscope, ArrowRight } from 'lucide-react';
+import { SkillMap } from '@/components/campaign/skill-map';
+import type { SkillProgress } from '@/domain/cases/skills';
 
 interface CaseListItem {
   slug: string;
@@ -19,6 +21,7 @@ export default function CasesPage() {
   const router = useRouter();
   const [cases, setCases] = useState<CaseListItem[] | null>(null);
   const [error, setError] = useState('');
+  const [skills, setSkills] = useState<SkillProgress[] | null>(null);
 
   useEffect(() => {
     fetch('/api/cases')
@@ -32,6 +35,10 @@ export default function CasesPage() {
       })
       .then(data => data && setCases(data))
       .catch(e => setError(e.message));
+    fetch('/api/progress')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => data && setSkills(data.skills))
+      .catch(() => undefined);
   }, [router]);
 
   return (
@@ -46,6 +53,7 @@ export default function CasesPage() {
       </div>
 
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {skills && <SkillMap skills={skills} />}
       {!cases && !error && <p className="text-xs text-text-tertiary">Loading cases…</p>}
 
       <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">

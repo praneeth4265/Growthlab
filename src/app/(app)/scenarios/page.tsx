@@ -29,8 +29,14 @@ export default function ScenarioCataloguePage() {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
+  const [personalBests, setPersonalBests] = useState<Record<string, { bestProfit: number; runs: number }>>({});
 
   useEffect(() => {
+    // Signed-in learners also see their best delivered profit on each brief.
+    fetch('/api/progress')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => data && setPersonalBests(data.personalBests))
+      .catch(() => undefined);
     fetch('/api/scenarios')
       .then(async (res) => {
         if (!res.ok) throw new Error('Unable to load scenarios. Please refresh the page.');
@@ -194,6 +200,13 @@ export default function ScenarioCataloguePage() {
                   <span>{s.durationDays} days</span>
                   <span>₹{s.totalBudget.toLocaleString()} budget</span>
                 </div>
+                {personalBests[s.slug] && (
+                  <p className="text-xs text-text-secondary">
+                    Your best: <span className={`font-mono font-bold ${personalBests[s.slug].bestProfit >= 0 ? 'text-success' : 'text-danger'}`}>
+                      {personalBests[s.slug].bestProfit < 0 ? '−' : ''}₹{Math.abs(Math.round(personalBests[s.slug].bestProfit)).toLocaleString('en-IN')}
+                    </span>{' '}profit after ads ({personalBests[s.slug].runs} run{personalBests[s.slug].runs === 1 ? '' : 's'}). Play again to beat it.
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={() => handleOpenDrawer(s.slug)}
