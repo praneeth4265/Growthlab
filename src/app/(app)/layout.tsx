@@ -17,6 +17,7 @@ import {
   Menu,
   X,
   Info,
+  Stethoscope,
 } from 'lucide-react';
 import { useState } from 'react';
 import AuthProvider from '@/components/shared/auth-provider';
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
   { href: '/scenarios', label: 'Scenarios', icon: BookOpen },
   { href: '/campaigns/new', label: 'New Campaign', icon: PlusCircle },
   { href: '/campaigns', label: 'My Campaigns', icon: FolderOpen },
+  { href: '/cases', label: 'Diagnosis Cases', icon: Stethoscope },
   { href: '/help/kpis', label: 'KPI Help', icon: HelpCircle },
   { href: '/about', label: 'About GrowthLab', icon: Info },
 ];

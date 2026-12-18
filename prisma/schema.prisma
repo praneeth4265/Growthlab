@@ -21,7 +21,8 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  campaigns Campaign[]
+  campaigns    Campaign[]
+  caseAttempts CaseAttempt[]
 }
 
 model Scenario {
@@ -185,4 +186,25 @@ model ExperimentDayResult {
   experiment Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
 
   @@unique([experimentId, dayNumber, arm])
+}
+
+/// One attempt at a diagnosis case. Evidence is revealed per unlock; answers are scored by a deterministic rubric.
+model CaseAttempt {
+  id          String    @id @default(cuid())
+  userId      String
+  caseSlug    String
+  /// JSON array of unlocked evidence card ids, in unlock order
+  unlocked    String    @default("[]")
+  status      String    @default("IN_PROGRESS")
+  /// JSON of the submitted answer (causes, links, action, justification)
+  answer      String?
+  score       Int?
+  /// JSON of the rubric breakdown
+  scoreDetail String?
+  createdAt   DateTime  @default(now())
+  submittedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, caseSlug, status])
 }
