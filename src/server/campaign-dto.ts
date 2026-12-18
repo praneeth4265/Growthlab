@@ -2,6 +2,7 @@
 // and to import as a type from client components.
 
 import { ALL_DECISION_TYPES } from '../domain/simulation/constants';
+import { startingBreakEven, type StartingBreakEven } from '../domain/simulation/d2c';
 import type {
   CampaignConfigSnapshot,
   DecisionType,
@@ -40,6 +41,8 @@ export interface PublicCampaignConfig {
     audienceSize: number;
     averageOrderValue: number;
   };
+  /** True vs naive break-even at the brief's starting order mix (India D2C briefs only). */
+  breakEven: StartingBreakEven | null;
 }
 
 export function toCampaignSummary(campaign: CampaignSummary): CampaignSummary {
@@ -71,5 +74,6 @@ export function toPublicConfig(config: CampaignConfigSnapshot): PublicCampaignCo
       audienceSize: config.initialHiddenState.audienceSize,
       averageOrderValue: config.initialHiddenState.averageOrderValue,
     },
+    breakEven: startingBreakEven(config),
   };
 }

@@ -25,7 +25,10 @@ export type EventTriggerType = 'SCHEDULED' | 'CONDITIONAL';
 
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD' | 'EXPERT';
 
-export type Industry = 'FASHION' | 'SKINCARE' | 'EDTECH' | 'FITNESS' | 'RESTAURANT';
+/** Industries of the original GrowthLab presets (custom practice). */
+export type LegacyIndustry = 'FASHION' | 'SKINCARE' | 'EDTECH' | 'FITNESS' | 'RESTAURANT';
+/** Every industry a campaign can have, including the India D2C brief categories. */
+export type Industry = LegacyIndustry | 'BEAUTY' | 'NUTRACEUTICALS';
 
 export type DecisionQuality = 'HELPFUL' | 'NEUTRAL' | 'HARMFUL' | 'PREMATURE';
 
@@ -380,7 +383,7 @@ export interface HiddenFactorReveal {
 }
 
 export interface IndustryPreset {
-  industry: Industry;
+  industry: LegacyIndustry;
   label: string;
   baseCpm: number;
   baseCtrPercent: number;

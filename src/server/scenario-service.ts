@@ -1,6 +1,7 @@
 import { prisma } from './db';
 import { dryRun } from '../domain/simulation/engine';
 import { validateEventDefinitions } from '../domain/simulation/events';
+import { startingBreakEven } from '../domain/simulation/d2c';
 import type { CampaignConfigSnapshot } from '../domain/simulation/types';
 
 /**
@@ -72,6 +73,7 @@ export async function getScenarioPreview(slug: string) {
     version: v.version,
     targets: config.targets,
     allowedActions: config.allowedActions,
+    breakEven: startingBreakEven(config),
   };
 }
 

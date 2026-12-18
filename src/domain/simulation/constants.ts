@@ -1,11 +1,11 @@
 // ─── Simulation Constants ────────────────────────────────────────────────────
 // PRD §14 (Industry presets), §18 (Difficulty), §19 (Scoring)
 
-import type { Difficulty, Industry, IndustryPreset, DecisionType } from './types';
+import type { Difficulty, LegacyIndustry, IndustryPreset, DecisionType } from './types';
 
 // ─── Industry Presets (PRD §14 table) ────────────────────────────────────────
 
-export const INDUSTRY_PRESETS: Record<Industry, IndustryPreset> = {
+export const INDUSTRY_PRESETS: Record<LegacyIndustry, IndustryPreset> = {
   FASHION: {
     industry: 'FASHION',
     label: 'E-commerce Fashion',

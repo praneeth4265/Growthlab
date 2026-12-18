@@ -19,6 +19,7 @@ import type {
 } from './types';
 import { clamp } from './metrics';
 import { createRng, sampleBinomial } from './random';
+import { computeUnitEconomics } from '../economics';
 
 export const CITY_TIERS: readonly CityTier[] = ['METRO', 'TIER_1', 'TIER_2', 'TIER_3'];
 
@@ -228,5 +229,54 @@ export function tier3RtoSurgeEvent(scheduledDay: number, durationDays = 4, rtoSu
     stateDelta: { rtoSurgePercent },
     durationDays,
     visibleHeadline: 'Courier partners report delivery delays in smaller towns.',
+  };
+}
+
+// ─── Starting break-even for a brief ─────────────────────────────────────────
+
+export interface StartingBreakEven {
+  /** Break-even ROAS once GST, COD, returns and fees are counted (null: no ROAS is profitable). */
+  trueBreakEvenRoas: number | null;
+  /** Break-even ROAS that ignores GST, returns, COD fee and the prepaid-only gateway split. */
+  naiveBreakEvenRoas: number | null;
+  /** Contribution per placed order before ad cost: also the highest CPA that breaks even. */
+  contributionPerOrder: number;
+  blendedRtoRate: number;
+  codShare: number;
+  price: number;
+}
+
+/**
+ * Break-even at the brief's starting order mix, from the economics module.
+ * Null for briefs without the India D2C layer.
+ */
+export function startingBreakEven(config: CampaignConfigSnapshot): StartingBreakEven | null {
+  const d = config.d2c;
+  if (!d) return null;
+  const mult = tierRtoMultiplier(d.tierMix);
+  const price = config.initialHiddenState.averageOrderValue;
+  const result = computeUnitEconomics({
+    price,
+    gstRate: d.economics.gstRate,
+    cogs: d.economics.cogs,
+    packaging: d.economics.packaging,
+    forwardShipping: d.economics.forwardShipping,
+    reverseShipping: d.economics.reverseShipping,
+    codFee: d.economics.codFee,
+    rtoWriteOffShare: d.economics.rtoWriteOffShare,
+    gatewayFeeRate: d.economics.gatewayFeeRate,
+    gstOnGatewayFee: d.economics.gstOnGatewayFee,
+    prepaidSurchargeRate: d.economics.prepaidSurchargeRate,
+    codShare: d.codShare,
+    codRtoRate: clamp(d.metroCodRtoRate * mult, 0, 0.95),
+    prepaidRtoRate: clamp(d.metroPrepaidRtoRate * mult, 0, 0.95),
+  });
+  return {
+    trueBreakEvenRoas: result.trueBreakEvenRoas,
+    naiveBreakEvenRoas: result.naiveBreakEvenRoas,
+    contributionPerOrder: result.contributionPerShippedOrder,
+    blendedRtoRate: result.blendedRtoRate,
+    codShare: d.codShare,
+    price,
   };
 }

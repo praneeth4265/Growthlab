@@ -4,6 +4,7 @@ import { useEffect, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { Target, Rocket, ArrowRight } from 'lucide-react';
 import type { CampaignSummary, PublicCampaignConfig } from '@/server/campaign-dto';
+import { BreakEvenCard } from '@/components/campaign/break-even-card';
 
 export default function CampaignBriefingPage({
   params,
@@ -91,6 +92,9 @@ export default function CampaignBriefingPage({
           {error}
         </p>
       )}
+
+      {/* First thing shown for India D2C briefs: true vs naive break-even */}
+      {config.breakEven && <BreakEvenCard breakEven={config.breakEven} />}
 
       {/* Grid of Brief Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">

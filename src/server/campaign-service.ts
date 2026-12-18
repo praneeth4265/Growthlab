@@ -19,7 +19,7 @@ import type {
   DecisionPayload,
   DecisionType,
   HiddenState,
-  Industry,
+  LegacyIndustry,
   Difficulty,
   RuleEffectOutput,
   SimulationOutput,
@@ -134,7 +134,7 @@ export async function createCampaign(
   params: {
     scenarioSlug?: string;
     title: string;
-    industry: Industry;
+    industry: LegacyIndustry;
     durationDays: number;
     totalBudget: number;
     audienceSize?: 'SMALL' | 'MEDIUM' | 'LARGE';

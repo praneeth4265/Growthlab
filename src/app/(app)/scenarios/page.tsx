@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { Search, Filter, BookOpen, Clock, DollarSign, ArrowRight, X, Shield, Target } from 'lucide-react';
+import { BreakEvenCard } from '@/components/campaign/break-even-card';
 
 interface ScenarioCard {
   id: string;
@@ -140,12 +141,10 @@ export default function ScenarioCataloguePage() {
             onChange={(e) => setSelectedIndustry(e.target.value)}
             className="rounded-xl bg-surface-1 border border-border-subtle px-3 py-2.5 text-xs font-semibold text-text-primary outline-none focus:border-brand-500"
           >
-            <option value="ALL">All Industries</option>
-            <option value="EDTECH">EdTech</option>
+            <option value="ALL">All categories</option>
             <option value="FASHION">Fashion</option>
-            <option value="SKINCARE">Skincare</option>
-            <option value="RESTAURANT">Restaurant</option>
-            <option value="FITNESS">Fitness</option>
+            <option value="BEAUTY">Beauty</option>
+            <option value="NUTRACEUTICALS">Nutraceuticals</option>
           </select>
 
           <select
@@ -233,6 +232,8 @@ export default function ScenarioCataloguePage() {
                 <h4 className="font-bold text-text-primary mb-1">Scenario Brief</h4>
                 <p className="text-text-secondary leading-relaxed">{selectedScenario.summary}</p>
               </div>
+
+              {selectedScenario.breakEven && <BreakEvenCard breakEven={selectedScenario.breakEven} />}
 
               <div className="rounded-xl bg-surface-2 p-4 space-y-2">
                 <h4 className="font-bold text-text-primary">Performance Targets</h4>

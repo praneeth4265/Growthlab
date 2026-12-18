@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { INDUSTRY_PRESETS, BUDGET_OPTIONS, AUDIENCE_SIZE_LABELS, LANDING_PAGE_OPTIONS, OFFER_STRENGTH_OPTIONS } from '@/domain/simulation/constants';
-import type { Industry, Difficulty } from '@/domain/simulation/types';
+import type { LegacyIndustry as Industry, Difficulty } from '@/domain/simulation/types';
 import { ArrowRight, ArrowLeft, CheckCircle2, Sparkles } from 'lucide-react';
 
 export default function CustomPracticePage() {

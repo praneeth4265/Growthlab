@@ -2,6 +2,7 @@ import { prisma } from '../src/server/db';
 import bcrypt from 'bcryptjs';
 import { INDUSTRY_PRESETS } from '../src/domain/simulation/constants';
 import type { CampaignConfigSnapshot, EventDefinition } from '../src/domain/simulation/types';
+import { BRIEFS } from '../src/domain/briefs/catalogue';
 
 const SCENARIOS = [
   {
@@ -456,11 +457,12 @@ async function main() {
   for (const item of SCENARIOS) {
     const scenario = await prisma.scenario.upsert({
       where: { slug: item.slug },
-      update: { title: item.title, status: 'PUBLISHED' },
+      // Original GrowthLab scenarios are archived: kept for old campaigns, hidden from the catalogue.
+      update: { title: item.title, status: 'ARCHIVED' },
       create: {
         slug: item.slug,
         title: item.title,
-        status: 'PUBLISHED',
+        status: 'ARCHIVED',
       },
     });
 
@@ -498,6 +500,32 @@ async function main() {
     });
 
     console.log(`Seeded scenario: ${item.title} (${item.slug})`);
+  }
+
+  // 4. India D2C briefs (3 categories × 4 situations)
+  for (const brief of BRIEFS) {
+    const scenario = await prisma.scenario.upsert({
+      where: { slug: brief.slug },
+      update: { title: brief.title, status: 'PUBLISHED' },
+      create: { slug: brief.slug, title: brief.title, status: 'PUBLISHED' },
+    });
+    const version = {
+      title: brief.title,
+      summary: brief.summary,
+      industry: brief.category,
+      difficulty: brief.difficulty,
+      durationDays: brief.config.durationDays,
+      totalBudget: brief.config.totalBudget,
+      learningOutcome: brief.learningOutcome,
+      config: JSON.stringify(brief.config),
+      publishedAt: new Date(),
+    };
+    await prisma.scenarioVersion.upsert({
+      where: { scenarioId_version: { scenarioId: scenario.id, version: 1 } },
+      update: version,
+      create: { scenarioId: scenario.id, version: 1, ...version },
+    });
+    console.log(`Seeded brief: ${brief.title} (${brief.slug})`);
   }
 
   console.log('Seeding complete!');
