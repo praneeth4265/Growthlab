@@ -1,8 +1,9 @@
 'use client';
 
 import type { ScoreBreakdown, MaterialEffect, DecisionReview, HiddenFactorReveal } from '@/domain/simulation/types';
-import { Award, CheckCircle2, AlertCircle, HelpCircle, ArrowRight, Download, Printer, RotateCcw } from 'lucide-react';
+import { Award, ArrowRight, Download, Printer } from 'lucide-react';
 import Link from 'next/link';
+import { ReplayButton } from './replay-button';
 
 interface FinalScorecardProps {
   scoreBreakdown: ScoreBreakdown;
@@ -66,6 +67,7 @@ export function FinalScorecard({ scoreBreakdown, debrief, campaignId, scenarioSl
             <Printer className="h-4 w-4" />
             Print Report
           </button>
+          <ReplayButton campaignId={campaignId} />
           <Link
             href="/scenarios"
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-5 py-2 text-xs font-bold text-white shadow-lg shadow-brand-500/20 hover:scale-[1.02]"

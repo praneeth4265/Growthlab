@@ -8,6 +8,7 @@ import { MetricTrendChart } from '@/components/campaign/metric-trend-chart';
 import { DecisionDesk } from '@/components/campaign/decision-desk';
 import { EventFeed } from '@/components/campaign/event-feed';
 import { CampaignTimeline } from '@/components/campaign/campaign-timeline';
+import { ReplayButton } from '@/components/campaign/replay-button';
 import type { DecisionInput } from '@/domain/simulation/types';
 import {
   TrendingUp,
@@ -180,17 +181,20 @@ export default function CommandCentrePage({
                 <Play className="h-4 w-4" />
               </button>
             )}
-            <button
-              onClick={() => {
-                if (confirm('Are you sure you want to abandon this campaign?')) {
-                  handleStatusChange('abandon');
-                }
-              }}
-              className="p-2 rounded-xl bg-surface-2 hover:bg-danger/10 text-text-secondary hover:text-danger transition-all"
-              title="Abandon Campaign"
-            >
-              <XCircle className="h-4 w-4" />
-            </button>
+            {(campaign.status === 'ACTIVE' || campaign.status === 'PAUSED') && (
+              <button
+                onClick={() => {
+                  if (confirm('Are you sure you want to abandon this campaign?')) {
+                    handleStatusChange('abandon');
+                  }
+                }}
+                className="p-2 rounded-xl bg-surface-2 hover:bg-danger/10 text-text-secondary hover:text-danger transition-all"
+                title="Abandon Campaign"
+              >
+                <XCircle className="h-4 w-4" />
+              </button>
+            )}
+            {campaign.status === 'ABANDONED' && <ReplayButton campaignId={campaign.id} />}
           </div>
         </div>
       </div>

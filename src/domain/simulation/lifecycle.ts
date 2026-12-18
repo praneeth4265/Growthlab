@@ -30,3 +30,11 @@ export function canTransition(status: string, action: CampaignAction): boolean {
 export function isTerminal(status: string): boolean {
   return status === 'COMPLETED' || status === 'ABANDONED';
 }
+
+/**
+ * A finished or abandoned run can be replayed. Replaying never changes the
+ * original: it creates a new DRAFT campaign with the same config and seed (FR-09).
+ */
+export function canReplay(status: string): boolean {
+  return isTerminal(status);
+}

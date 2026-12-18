@@ -6,7 +6,7 @@ import { calculateScore, evaluateAllDecisions } from '../domain/simulation/scori
 import { generateDebrief } from '../domain/simulation/explanations';
 import { validateDecision } from '../domain/simulation/decisions';
 import { activeEventsForDay } from '../domain/simulation/events';
-import { ALLOWED_FROM, STATUS_AFTER, canTransition } from '../domain/simulation/lifecycle';
+import { ALLOWED_FROM, STATUS_AFTER, canTransition, canReplay } from '../domain/simulation/lifecycle';
 import { INDUSTRY_PRESETS, ALL_DECISION_TYPES } from '../domain/simulation/constants';
 import { generateSimulationSeed } from '../lib/utils';
 import { toCampaignSummary, toPublicConfig, type CampaignSummary } from './campaign-dto';
@@ -409,6 +409,44 @@ export async function advanceCampaign(
     }
     throw error;
   }
+}
+
+// ─── Replay (FR-09: a new campaign with the same config and seed) ────────────
+
+/**
+ * Start a fresh run of the same brief. The original campaign is untouched.
+ * Same config snapshot and seed, so the starting conditions match exactly and
+ * two players (or two attempts) can be compared fairly.
+ */
+export async function replayCampaign(campaignId: string): Promise<CampaignSummary> {
+  const original = await prisma.campaign.findUnique({ where: { id: campaignId } });
+  if (!original) throw new Error('NOT_FOUND');
+  if (!canReplay(original.status)) {
+    throw new ServiceError(
+      'REPLAY_NOT_ALLOWED',
+      409,
+      'Finish or abandon this run before replaying it.',
+    );
+  }
+
+  const config = parseConfig(original);
+  config.allowedActions = config.allowedActions.filter(a => ALL_DECISION_TYPES.includes(a));
+
+  const replay = await prisma.campaign.create({
+    data: {
+      userId: original.userId,
+      scenarioVersionId: original.scenarioVersionId,
+      title: original.title,
+      status: 'DRAFT',
+      currentDay: 0,
+      totalDays: original.totalDays,
+      simulationSeed: original.simulationSeed,
+      engineVersion: original.engineVersion,
+      configSnapshot: JSON.stringify(config),
+    },
+  });
+
+  return toCampaignSummary(replay);
 }
 
 // ─── Pause / resume / abandon ────────────────────────────────────────────────
