@@ -337,12 +337,18 @@ export interface RuleEffectOutput {
 
 // ─── Scoring ─────────────────────────────────────────────────────────────────
 
+export interface ScoreComponent {
+  key: 'DELIVERED_PROFIT' | 'PROFITABILITY' | 'ACQUISITION_EFFICIENCY' | 'BUDGET_STEWARDSHIP' | 'DIAGNOSTIC_DECISIONS' | 'LEARNING_DISCIPLINE';
+  label: string;
+  points: number;
+  max: number;
+  detail: string;
+}
+
 export interface ScoreBreakdown {
-  profitability: { points: number; max: 300; detail: string };
-  acquisitionEfficiency: { points: number; max: 220; detail: string };
-  budgetStewardship: { points: number; max: 120; detail: string };
-  diagnosticDecisions: { points: number; max: 220; detail: string };
-  learningDiscipline: { points: number; max: 60; detail: string };
+  /** What the run is judged on: delivered-order profit (India D2C briefs) or platform ROAS (legacy). */
+  basis: 'DELIVERED_PROFIT' | 'PLATFORM_ROAS';
+  components: ScoreComponent[];
   rawScore: number;
   difficultyMultiplier: number;
   finalScore: number;

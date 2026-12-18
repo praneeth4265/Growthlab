@@ -80,6 +80,17 @@ export const DIFFICULTY_SETTINGS: Record<Difficulty, {
 
 // ─── Scoring Constants (PRD §19) ─────────────────────────────────────────────
 
+/** Score weights for India D2C briefs, judged on delivered-order profit. Sum = 1000. */
+export const D2C_SCORE_COMPONENTS = {
+  DELIVERED_PROFIT_MAX: 500,
+  DIAGNOSTIC_DECISIONS_MAX: 260,
+  BUDGET_STEWARDSHIP_MAX: 140,
+  LEARNING_DISCIPLINE_MAX: 100,
+  /** Profit as a share of ad spend that earns 0 and full points (linear between). */
+  PROFIT_MARGIN_FLOOR: -0.3,
+  PROFIT_MARGIN_CEILING: 0.3,
+} as const;
+
 export const SCORE_COMPONENTS = {
   PROFITABILITY_MAX: 300,
   ACQUISITION_EFFICIENCY_MAX: 220,

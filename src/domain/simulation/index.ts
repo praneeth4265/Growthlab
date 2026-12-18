@@ -10,3 +10,5 @@ export * from './explanations';
 export * from './lifecycle';
 export * from './learning';
 export * from './random';
+export * from './d2c';
+export * from './debrief';

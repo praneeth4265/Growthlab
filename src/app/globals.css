@@ -215,3 +215,40 @@ body {
   padding: 0.375rem 1rem;
   text-align: center;
 }
+
+/* ─── Print / PDF report ──────────────────────────────────────────────────────
+   "Print report" saves a clean, readable PDF: no navigation or buttons,
+   dark text on white, sections kept whole. */
+@media print {
+  aside,
+  header,
+  nav,
+  button,
+  .no-print {
+    display: none !important;
+  }
+
+  .lg\:ml-64 {
+    margin-left: 0 !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    color: #111 !important;
+    background: transparent !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  section,
+  .rounded-2xl,
+  .rounded-3xl {
+    break-inside: avoid;
+  }
+}

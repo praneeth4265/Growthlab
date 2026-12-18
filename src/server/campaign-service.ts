@@ -4,6 +4,7 @@ import { ServiceError, isUniqueConstraintError } from './http-errors';
 import { simulateDay, createDayZeroSnapshot } from '../domain/simulation/engine';
 import { calculateScore, evaluateAllDecisions } from '../domain/simulation/scoring';
 import { generateDebrief } from '../domain/simulation/explanations';
+import { generateRunDebrief } from '../domain/simulation/debrief';
 import { validateDecision } from '../domain/simulation/decisions';
 import { activeEventsForDay } from '../domain/simulation/events';
 import { ALLOWED_FROM, STATUS_AFTER, canTransition, canReplay } from '../domain/simulation/lifecycle';
@@ -575,6 +576,7 @@ export async function getCampaignReport(campaignId: string) {
   );
 
   const debrief = generateDebrief(config, daySnapshots, evaluations, allEffects);
+  const runDebrief = generateRunDebrief(config, daySnapshots, decisions);
 
   const totalSpend = daySnapshots.reduce((sum, s) => sum + s.spend, 0);
   const totalRevenue = daySnapshots.reduce((sum, s) => sum + s.revenue, 0);
@@ -600,6 +602,7 @@ export async function getCampaignReport(campaignId: string) {
     },
     scoreBreakdown,
     debrief,
+    runDebrief,
     snapshots: daySnapshots,
   };
 }

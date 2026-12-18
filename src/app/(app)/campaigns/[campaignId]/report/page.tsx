@@ -4,6 +4,7 @@ import { useEffect, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { FinalScorecard } from '@/components/campaign/final-scorecard';
 import { MetricTrendChart } from '@/components/campaign/metric-trend-chart';
+import { RunDebriefPanel } from '@/components/campaign/run-debrief';
 
 export default function CampaignReportPage({
   params,
@@ -62,6 +63,8 @@ export default function CampaignReportPage({
           Review your final score, grade, causal decision evaluations, and revealed hidden drivers.
         </p>
       </div>
+
+      {report.runDebrief && <RunDebriefPanel debrief={report.runDebrief} />}
 
       <FinalScorecard
         scoreBreakdown={report.scoreBreakdown}
