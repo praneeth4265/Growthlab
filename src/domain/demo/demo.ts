@@ -118,14 +118,13 @@ export interface DayFeedback {
   /** The main modelled reason. */
   why: string;
   /** One thing to try next. */
-  tryNext: string;
 }
 
 const inr = (n: number) => `${n < 0 ? '−' : ''}₹${Math.abs(Math.round(n)).toLocaleString('en-IN')}`;
 
 /**
- * Corrective feedback for a day: what changed, the main modelled cause, and
- * one thing to try next. Rules are checked in priority order.
+ * Feedback for a day: what changed and the main modelled cause. It never says
+ * what to do next: the player works that out. Rules are checked in priority order.
  */
 export function dayFeedback(
   today: DaySnapshot,
@@ -147,28 +146,24 @@ export function dayFeedback(
     return {
       whatChanged,
       why: 'Your change restarted the learning phase, so delivery costs a little more and converts a little worse for a few days.',
-      tryNext: 'Avoid another big change until it settles, so you can see what your change actually did.',
     };
   }
   if (codes.has('LEARNING_EXITED')) {
     return {
       whatChanged,
       why: 'The ad set left the learning phase after about 50 purchases in a week, so delivery is now cheaper and steadier.',
-      tryNext: 'Hold budget changes under 20% so it stays out of learning.',
     };
   }
   if (codes.has('LEARNING_LIMITED')) {
     return {
       whatChanged,
       why: 'Seven days without about 50 purchases: the ad set is Learning Limited.',
-      tryNext: 'More purchases per week (a better landing page or more budget in steps under 20%) helps it exit.',
     };
   }
   if (today.d2c && orders >= 5 && returned / orders >= 0.25) {
     return {
       whatChanged,
       why: `${returned} of ${orders} orders came back. Returns cost shipping both ways and lose the sale.`,
-      tryNext: 'Pushing prepaid cuts cash-on-delivery orders, which are returned far more often.',
     };
   }
   // Judge on delivered profit: the platform reports only part of the real orders.
@@ -176,19 +171,16 @@ export function dayFeedback(
     return {
       whatChanged,
       why: `Delivered orders did not cover the ad spend today (platform ROAS ${today.roas.toFixed(2)}× against a true break-even of ${trueBe.toFixed(2)}×).`,
-      tryNext: 'Convert more of the clicks you pay for (fix the landing page) or improve the ad before spending more.',
     };
   }
   if (today.roas < trueBe) {
     return {
       whatChanged,
       why: `Platform ROAS ${today.roas.toFixed(2)}× looks below true break-even (${trueBe.toFixed(2)}×), yet the store made a profit: the platform only sees part of your orders.`,
-      tryNext: 'Turning on the Conversions API lets the platform see more of your real orders, so it reports and optimises better.',
     };
   }
   return {
     whatChanged,
     why: `Platform ROAS ${today.roas.toFixed(2)}× is above true break-even ${trueBe.toFixed(2)}×, so delivered orders are making money.`,
-    tryNext: 'Scale carefully: budget steps of 20% or less avoid restarting learning.',
   };
 }

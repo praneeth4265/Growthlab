@@ -362,7 +362,7 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     ruleEffects.push({
       code: 'LEARNING_LIMITED',
       category: 'LEARNING',
-      explanation: 'Learning Limited: 7 days without reaching about 50 optimisation events. Consider a larger budget, a broader audience or a more frequent optimisation event.',
+      explanation: 'Learning Limited: 7 days without reaching about 50 optimisation events, so delivery stays less efficient.',
       metadata: { eventWindow: learningStep.status.eventWindow },
     });
   }

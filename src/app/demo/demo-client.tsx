@@ -189,7 +189,6 @@ export function DemoClient() {
       <section className="rounded-2xl bg-surface-1 border border-border-subtle p-5 space-y-2 text-sm">
         <p className="text-text-primary">{feedback.whatChanged}</p>
         <p className="text-text-secondary"><span className="font-semibold text-text-primary">Why: </span>{feedback.why}</p>
-        <p className="text-text-secondary"><span className="font-semibold text-text-primary">Try next: </span>{feedback.tryNext}</p>
         {guided && (
           <p className="text-xs text-text-tertiary">
             The first two days show three numbers. From day 3 you also see costs, clicks, returns and cash-on-delivery share.

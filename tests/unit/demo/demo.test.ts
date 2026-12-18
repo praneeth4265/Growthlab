@@ -53,7 +53,18 @@ describe('daily feedback', () => {
     const state = startDemo('fb2');
     const fb = dayFeedback(state.snapshots[0], undefined, [], be);
     expect(fb.why).toContain(be.trueBreakEvenRoas!.toFixed(2));
-    expect(fb.tryNext.length).toBeGreaterThan(10);
+  });
+
+  it('explains why but never suggests a next step', () => {
+    for (let i = 0; i < 20; i++) {
+      let state = startDemo(`no-hints-${i}`);
+      for (let d = 0; d < 6; d++) {
+        const fb = dayFeedback(state.snapshots[state.snapshots.length - 1], state.snapshots[state.snapshots.length - 2], state.lastEffects, be);
+        expect(Object.keys(fb).sort()).toEqual(['whatChanged', 'why']);
+        expect(fb.why).not.toMatch(/(try|consider|turn on|push prepaid|fix the|you should)/i);
+        state = advanceDemo(state, choice(d % 2 ? 'budget_up' : 'hold'));
+      }
+    }
   });
 
   it('never says orders lose money on a profitable day', () => {
