@@ -14,7 +14,10 @@ export type DecisionType =
   | 'ADJUST_BUDGET'
   | 'IMPROVE_LANDING_PAGE'
   | 'LAUNCH_OFFER'
-  | 'PAUSE';
+  | 'PAUSE'
+  | 'ENABLE_CAPI'
+  | 'PUSH_PREPAID'
+  | 'SHIFT_TIER_MIX';
 
 export type AllowedAction = DecisionType;
 
@@ -49,6 +52,77 @@ export interface HiddenState {
   activeOffer?: ActiveOffer;
   /** Learning-phase state machine. Absent in older saved states; derived from learningDays then. */
   learning?: LearningStatus;
+
+  // ── India D2C layer (present when the config has `d2c`; filled by normaliseD2cState) ──
+  /** Share of orders paid cash on delivery, 0..1. */
+  codShare?: number;
+  /** Share of each city tier in delivered traffic. Sums to 1. */
+  tierMix?: TierMix;
+  /** Share of true purchases the ad platform reports, 0..1. */
+  attributionFactor?: number;
+  /** Conversions API turned on. */
+  capiEnabled?: boolean;
+  /** Prepaid discount offered at checkout, in percent (0 when none). */
+  prepaidDiscountPercent?: number;
+  /** Extra CPM in percent from events such as a festive spike (default 0). */
+  cpmShockPercent?: number;
+  /** Tracking health: 1 = pixel firing normally, lower when it breaks. */
+  pixelHealth?: number;
+  /** Extra Tier 3 RTO in percent from events (default 0). */
+  rtoSurgePercent?: number;
+}
+
+export type CityTier = 'METRO' | 'TIER_1' | 'TIER_2' | 'TIER_3';
+export type TierMix = Record<CityTier, number>;
+
+export type D2cCategory = 'FASHION' | 'BEAUTY' | 'NUTRACEUTICALS';
+
+/** Per-brand economics and order mix for the India D2C layer. Money in INR, rates as decimals. */
+export interface D2cConfig {
+  category: D2cCategory;
+  /** Per-order unit economics (the price P is `initialHiddenState.averageOrderValue`, GST-inclusive). */
+  economics: {
+    gstRate: 0 | 0.05 | 0.18 | 0.4;
+    cogs: number;
+    packaging: number;
+    forwardShipping: number;
+    reverseShipping: number;
+    codFee: number;
+    rtoWriteOffShare: number;
+    gatewayFeeRate: number;
+    gstOnGatewayFee: boolean;
+    prepaidSurchargeRate: number;
+  };
+  /** Starting share of COD orders. */
+  codShare: number;
+  /** RTO rates at the METRO tier; city-tier multipliers scale them. */
+  metroCodRtoRate: number;
+  metroPrepaidRtoRate: number;
+  /** Starting city-tier mix. */
+  tierMix: TierMix;
+  /** Share of true purchases the platform reports before CAPI. */
+  attributionFactor: number;
+}
+
+/** What the brand's store and logistics data show for one day. Not hidden: a real brand sees this. */
+export interface D2cDayResult {
+  /** True orders placed (the store's order count). */
+  orders: number;
+  codOrders: number;
+  prepaidOrders: number;
+  /** Orders the platform reported (shown as "purchases" in the ads dashboard). */
+  reportedPurchases: number;
+  rtoOrders: number;
+  deliveredOrders: number;
+  /** Net revenue (ex-GST) from delivered orders. */
+  deliveredRevenue: number;
+  /** Delivered revenue minus goods, packaging, shipping, RTO, COD and gateway costs. Before ad spend. */
+  deliveredContribution: number;
+  /** deliveredContribution − ad spend. */
+  deliveredProfit: number;
+  /** Blended RTO rate applied today (modelled). */
+  rtoRate: number;
+  codShare: number;
 }
 
 export type LearningPhase = 'LEARNING' | 'ACTIVE' | 'LEARNING_LIMITED';
@@ -93,6 +167,8 @@ export interface CampaignConfigSnapshot {
   allowedActions: DecisionType[];
   selectedEventVariantId: string;
   eventDefinitions: EventDefinition[];
+  /** India D2C layer. Absent for legacy scenarios, which keep platform-only metrics. */
+  d2c?: D2cConfig;
 }
 
 // ─── Event Definitions ───────────────────────────────────────────────────────
@@ -142,6 +218,8 @@ export interface DaySnapshot {
   roas: number;
   frequency: number;
   hiddenState: HiddenState;
+  /** Store and delivery results (India D2C configs only). */
+  d2c?: D2cDayResult;
 }
 
 // ─── Decision ────────────────────────────────────────────────────────────────
@@ -158,7 +236,10 @@ export type DecisionPayload =
   | AdjustBudgetPayload
   | ImproveLandingPagePayload
   | LaunchOfferPayload
-  | PausePayload;
+  | PausePayload
+  | EnableCapiPayload
+  | PushPrepaidPayload
+  | ShiftTierMixPayload;
 
 export interface DoNothingPayload {
   type: 'DO_NOTHING';
@@ -191,6 +272,20 @@ export interface LaunchOfferPayload {
 
 export interface PausePayload {
   type: 'PAUSE';
+}
+
+export interface EnableCapiPayload {
+  type: 'ENABLE_CAPI';
+}
+
+export interface PushPrepaidPayload {
+  type: 'PUSH_PREPAID';
+  discountPercent: 5 | 10;
+}
+
+export interface ShiftTierMixPayload {
+  type: 'SHIFT_TIER_MIX';
+  direction: 'TOWARD_METRO' | 'TOWARD_TIER_2_3';
 }
 
 // ─── Simulation Input/Output ─────────────────────────────────────────────────

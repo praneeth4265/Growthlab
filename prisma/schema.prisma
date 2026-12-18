@@ -102,6 +102,8 @@ model CampaignDay {
   roas                  Float    @default(0)
   frequency             Float    @default(0)
   hiddenState           String
+  /// Store and delivery results for India D2C briefs (JSON of D2cDayResult). Visible to the learner.
+  d2c                   String?
   createdAt             DateTime @default(now())
 
   campaign    Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)

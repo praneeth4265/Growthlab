@@ -153,6 +153,14 @@ export function applyEventModifiers(base: HiddenState, events: ActiveEvent[]): H
   effective.audienceSize = Math.max(effective.audienceSize, 0);
   effective.averageOrderValue = Math.max(effective.averageOrderValue, 0);
 
+  // India D2C fields (present only when the config has a D2C layer)
+  if (effective.codShare !== undefined) effective.codShare = clamp(effective.codShare, 0, 1);
+  if (effective.attributionFactor !== undefined) effective.attributionFactor = clamp(effective.attributionFactor, 0, 1);
+  if (effective.pixelHealth !== undefined) effective.pixelHealth = clamp(effective.pixelHealth, 0, 1);
+  if (effective.cpmShockPercent !== undefined) effective.cpmShockPercent = clamp(effective.cpmShockPercent, -50, 200);
+  if (effective.rtoSurgePercent !== undefined) effective.rtoSurgePercent = Math.max(effective.rtoSurgePercent, 0);
+  if (effective.prepaidDiscountPercent !== undefined) effective.prepaidDiscountPercent = clamp(effective.prepaidDiscountPercent, 0, 90);
+
   return effective;
 }
 

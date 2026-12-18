@@ -7,13 +7,14 @@ import { generateDebrief } from '../domain/simulation/explanations';
 import { validateDecision } from '../domain/simulation/decisions';
 import { activeEventsForDay } from '../domain/simulation/events';
 import { ALLOWED_FROM, STATUS_AFTER, canTransition, canReplay } from '../domain/simulation/lifecycle';
-import { INDUSTRY_PRESETS, ALL_DECISION_TYPES } from '../domain/simulation/constants';
+import { INDUSTRY_PRESETS, ALL_DECISION_TYPES, CORE_DECISION_TYPES } from '../domain/simulation/constants';
 import { generateSimulationSeed } from '../lib/utils';
 import { toCampaignSummary, toPublicConfig, type CampaignSummary } from './campaign-dto';
 import type {
   CampaignConfigSnapshot,
   CampaignStatus,
   DaySnapshot,
+  D2cDayResult,
   DecisionInput,
   DecisionPayload,
   DecisionType,
@@ -48,6 +49,7 @@ function toDaySnapshot(d: CampaignDay): DaySnapshot {
     roas: d.roas,
     frequency: d.frequency,
     hiddenState: JSON.parse(d.hiddenState) as HiddenState,
+    ...(d.d2c ? { d2c: JSON.parse(d.d2c) as D2cDayResult } : {}),
   };
 }
 
@@ -85,6 +87,7 @@ async function persistDay(
       roas: s.roas,
       frequency: s.frequency,
       hiddenState: JSON.stringify(s.hiddenState),
+      d2c: s.d2c ? JSON.stringify(s.d2c) : null,
     },
   });
 
@@ -210,7 +213,7 @@ export async function createCampaign(
         dailyBudget: baselineDailyBudget,
         averageOrderValue: preset.averageOrderValue,
       },
-      allowedActions: [...ALL_DECISION_TYPES],
+      allowedActions: [...CORE_DECISION_TYPES],
       selectedEventVariantId: 'default',
       eventDefinitions: [],
     };
@@ -513,6 +516,8 @@ export async function getCampaignState(campaignId: string) {
       frequency: d.frequency,
       // Visible in real ad managers, so not hidden: the learning status for that day.
       learningPhase: (JSON.parse(d.hiddenState) as HiddenState).learning?.phase ?? null,
+      // What the brand's store and couriers report: true orders, COD/prepaid, returns, delivered contribution.
+      store: d.d2c ? (JSON.parse(d.d2c) as D2cDayResult) : null,
       ruleEffects: d.ruleEffects.map(e => ({
         code: e.code,
         category: e.category,

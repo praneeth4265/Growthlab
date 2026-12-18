@@ -11,6 +11,9 @@ import {
   Tag,
   CheckCircle2,
   PauseCircle,
+  ServerCog,
+  Wallet,
+  MapPin,
   AlertTriangle,
   ArrowRight,
 } from 'lucide-react';
@@ -22,6 +25,9 @@ interface DecisionDeskProps {
   onConfirmDecision: (decision: DecisionInput, idempotencyKey: string) => Promise<void>;
   isSubmitting?: boolean;
 }
+
+/** Decisions shown only when the brief has the India D2C layer. */
+const D2C_ONLY: DecisionType[] = ['ENABLE_CAPI', 'PUSH_PREPAID', 'SHIFT_TIER_MIX'];
 
 const ACTION_CARDS: Array<{
   type: DecisionType;
@@ -36,6 +42,9 @@ const ACTION_CARDS: Array<{
   { type: 'IMPROVE_LANDING_PAGE', title: 'Improve Landing Page', desc: 'Optimize page speed, layout, or checkout friction.', icon: Globe },
   { type: 'LAUNCH_OFFER', title: 'Launch Promotional Offer', desc: 'Add a discount offer to boost conversion rate.', icon: Tag },
   { type: 'PAUSE', title: 'Pause Delivery', desc: 'Temporarily stop delivery for next day.', icon: PauseCircle },
+  { type: 'ENABLE_CAPI', title: 'Turn On Conversions API', desc: 'Send purchases server-side so the platform sees more of them.', icon: ServerCog },
+  { type: 'PUSH_PREPAID', title: 'Push Prepaid', desc: 'Offer a discount for paying online to cut COD returns.', icon: Wallet },
+  { type: 'SHIFT_TIER_MIX', title: 'Shift City-Tier Targeting', desc: 'Move spend between metros and Tier 2/3 towns.', icon: MapPin },
 ];
 
 export function DecisionDesk({
@@ -53,6 +62,8 @@ export function DecisionDesk({
   const [budgetPercent, setBudgetPercent] = useState<-20 | 10 | 20 | 40>(10);
   const [landingUplift, setLandingUplift] = useState<'MINOR' | 'MAJOR'>('MINOR');
   const [offerDiscount, setOfferDiscount] = useState<10 | 15 | 20>(15);
+  const [prepaidDiscount, setPrepaidDiscount] = useState<5 | 10>(5);
+  const [tierDirection, setTierDirection] = useState<'TOWARD_METRO' | 'TOWARD_TIER_2_3'>('TOWARD_METRO');
 
   const buildDecisionPayload = (): DecisionInput => {
     switch (selectedType) {
@@ -66,6 +77,12 @@ export function DecisionDesk({
         return { type: 'IMPROVE_LANDING_PAGE', payload: { type: 'IMPROVE_LANDING_PAGE', uplift: landingUplift } };
       case 'LAUNCH_OFFER':
         return { type: 'LAUNCH_OFFER', payload: { type: 'LAUNCH_OFFER', discountPercent: offerDiscount } };
+      case 'ENABLE_CAPI':
+        return { type: 'ENABLE_CAPI', payload: { type: 'ENABLE_CAPI' } };
+      case 'PUSH_PREPAID':
+        return { type: 'PUSH_PREPAID', payload: { type: 'PUSH_PREPAID', discountPercent: prepaidDiscount } };
+      case 'SHIFT_TIER_MIX':
+        return { type: 'SHIFT_TIER_MIX', payload: { type: 'SHIFT_TIER_MIX', direction: tierDirection } };
       case 'PAUSE':
         return { type: 'PAUSE', payload: { type: 'PAUSE' } };
       default:
@@ -92,7 +109,7 @@ export function DecisionDesk({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {ACTION_CARDS.map((card) => {
+        {ACTION_CARDS.filter(card => !D2C_ONLY.includes(card.type) || allowedActions.includes(card.type)).map((card) => {
           const isAllowed = allowedActions.includes(card.type);
           const isSelected = selectedType === card.type;
           const Icon = card.icon;
@@ -124,7 +141,7 @@ export function DecisionDesk({
         })}
       </div>
 
-      {selectedType !== 'DO_NOTHING' && selectedType !== 'PAUSE' && (
+      {selectedType !== 'DO_NOTHING' && selectedType !== 'PAUSE' && selectedType !== 'ENABLE_CAPI' && (
         <div className="rounded-xl bg-surface-2 border border-border-subtle p-4 animate-fade-in space-y-3">
           <p className="text-xs font-semibold text-text-primary uppercase tracking-wider">
             Configure {selectedType.replace('_', ' ')}
@@ -197,6 +214,42 @@ export function DecisionDesk({
                   }`}
                 >
                   {u === 'MINOR' ? '+10 Quality' : '+22 Quality'}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {selectedType === 'PUSH_PREPAID' && (
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="text-text-secondary font-medium">Prepaid discount:</span>
+              {([5, 10] as const).map(d => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setPrepaidDiscount(d)}
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                    prepaidDiscount === d ? 'bg-brand-500 text-white' : 'bg-surface-3 text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  {d}% off for paying online
+                </button>
+              ))}
+            </div>
+          )}
+
+          {selectedType === 'SHIFT_TIER_MIX' && (
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="text-text-secondary font-medium">Direction:</span>
+              {(['TOWARD_METRO', 'TOWARD_TIER_2_3'] as const).map(d => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setTierDirection(d)}
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                    tierDirection === d ? 'bg-brand-500 text-white' : 'bg-surface-3 text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  {d === 'TOWARD_METRO' ? 'Toward metros & Tier 1 (resets learning)' : 'Toward Tier 2/3 towns (resets learning)'}
                 </button>
               ))}
             </div>

@@ -56,6 +56,7 @@ export function learningResetReason(decision: DecisionInput): LearningResetReaso
     case 'REFRESH_CREATIVE':
       return 'NEW_CREATIVE';
     case 'CHANGE_AUDIENCE':
+    case 'SHIFT_TIER_MIX': // geo targeting change
       return 'NEW_AUDIENCE';
     default:
       return null;

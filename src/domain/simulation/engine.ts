@@ -46,6 +46,14 @@ import {
   LEARNING_CVR_MULTIPLIER,
 } from './learning';
 import { createRng, sampleBinomial, sampleLogNormal } from './random';
+import {
+  CAPI_LEARNING_PENALTY_SCALE,
+  PREPAID_PUSH_EFFECTS,
+  computeD2cDay,
+  normaliseD2cState,
+  tierCpmMultiplier,
+} from './d2c';
+import type { D2cDayResult } from './types';
 
 /**
  * Execute one simulation day.
@@ -75,7 +83,11 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
   const ruleEffects: RuleEffectOutput[] = [];
 
   // ── Step 2: Apply prior-day decision ──────────────────────────────────────
-  const decisionResult = applyDecision(decision, priorSnapshot.hiddenState, config.baselineDailyBudget);
+  const decisionResult = applyDecision(
+    decision,
+    normaliseD2cState(priorSnapshot.hiddenState, config),
+    config.baselineDailyBudget,
+  );
   const state: HiddenState = { ...decisionResult.hiddenState };
 
   for (const effect of decisionResult.effects) {
@@ -157,14 +169,20 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
   const cpmInputs = applyEventModifiers(state, activeToday);
   const competitionMultiplier = calcCompetitionMultiplier(cpmInputs.competitionPressure);
   const seasonalityCpmMultiplier = calcSeasonalityCpmMultiplier(cpmInputs.seasonalityIndex);
-  const learningCpmMultiplier = LEARNING_CPM_MULTIPLIER[learning.phase];
+  // With the Conversions API on, learning penalties shrink (better optimisation signal; teaching device).
+  const learningPenalty = (m: number) => (cpmInputs.capiEnabled ? 1 + (m - 1) * CAPI_LEARNING_PENALTY_SCALE : m);
+  const learningCpmMultiplier = learningPenalty(LEARNING_CPM_MULTIPLIER[learning.phase]);
+  const shockMultiplier = 1 + (cpmInputs.cpmShockPercent ?? 0) / 100;
+  const tierMultiplier = config.d2c && cpmInputs.tierMix ? tierCpmMultiplier(cpmInputs.tierMix, config.d2c.tierMix) : 1;
   const budgetPressureMultiplier = calcBudgetPressureMultiplier(state.dailyBudget, config.baselineDailyBudget);
 
   const medianCpm = config.baseMetrics.baseCpm
     * competitionMultiplier
     * seasonalityCpmMultiplier
     * learningCpmMultiplier
-    * budgetPressureMultiplier;
+    * budgetPressureMultiplier
+    * shockMultiplier
+    * tierMultiplier;
   const drawnCpm = sampleLogNormal(createRng(seed, 'cpm', currentDay), medianCpm, CPM_DAILY_SIGMA);
 
   // ── Step 7: Calculate spend and impressions ───────────────────────────────
@@ -183,7 +201,7 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     code: 'CPM_CALCULATION',
     category: 'DELIVERY',
     magnitude: cpm,
-    explanation: `CPM: ₹${cpm.toFixed(2)} (modelled median ₹${medianCpm.toFixed(2)} = base ₹${config.baseMetrics.baseCpm} × competition ${competitionMultiplier.toFixed(3)} × seasonality ${seasonalityCpmMultiplier.toFixed(3)} × learning ${learningCpmMultiplier.toFixed(3)} × budget pressure ${budgetPressureMultiplier.toFixed(3)}; daily variation applied)`,
+    explanation: `CPM: ₹${cpm.toFixed(2)} (modelled median ₹${medianCpm.toFixed(2)} = base ₹${config.baseMetrics.baseCpm} × competition ${competitionMultiplier.toFixed(3)} × seasonality ${seasonalityCpmMultiplier.toFixed(3)} × learning ${learningCpmMultiplier.toFixed(3)} × budget pressure ${budgetPressureMultiplier.toFixed(3)} × market shock ${shockMultiplier.toFixed(3)} × city-tier mix ${tierMultiplier.toFixed(3)}; daily variation applied)`,
     metadata: {
       baseCpm: config.baseMetrics.baseCpm,
       medianCpm,
@@ -192,6 +210,8 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
       learningCpmMultiplier,
       budgetPressureMultiplier,
       learningPhase: learning.phase,
+      shockMultiplier,
+      tierMultiplier,
     },
   });
 
@@ -273,7 +293,8 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
   const offerConversionMultiplier = calcOfferConversionMultiplier(effective.offerStrength);
   const brandConversionMultiplier = calcBrandConversionMultiplier(effective.brandAwareness);
   const seasonalityConversionMultiplier = calcSeasonalityConversionMultiplier(effective.seasonalityIndex);
-  const learningConversionMultiplier = LEARNING_CVR_MULTIPLIER[learning.phase];
+  const learningConversionMultiplier = learningPenalty(LEARNING_CVR_MULTIPLIER[learning.phase]);
+  const prepaidPushMultiplier = PREPAID_PUSH_EFFECTS[(effective.prepaidDiscountPercent ?? 0) as 0 | 5 | 10]?.cvrMultiplier ?? 1;
   const creativeQualifiedClickMultiplier = calcCreativeQualifiedClickMultiplier(effective.creativeQuality);
 
   const modelledCvrPercent = clamp(
@@ -284,7 +305,8 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
       * brandConversionMultiplier
       * seasonalityConversionMultiplier
       * learningConversionMultiplier
-      * creativeQualifiedClickMultiplier,
+      * creativeQualifiedClickMultiplier
+      * prepaidPushMultiplier,
     CLAMPS.CVR_MIN,
     CLAMPS.CVR_MAX,
   );
@@ -299,13 +321,35 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     purchases = Math.min(purchases, purchaseCap);
   }
 
-  const conversionRatePercent = clicks > 0 ? (purchases / clicks) * 100 : 0;
-  const revenue = purchases * effective.averageOrderValue;
-  const cpa = purchases > 0 ? dailySpend / purchases : null;
+  // `purchases` above are TRUE orders. For India D2C briefs the platform reports
+  // only part of them (attribution × tracking health), and the store sees
+  // COD/prepaid, returns and delivered contribution.
+  let platformPurchases = purchases;
+  let revenue = purchases * effective.averageOrderValue;
+  let d2cResult: D2cDayResult | undefined;
+  if (config.d2c) {
+    const { platformPurchaseValue, ...storeView } = computeD2cDay({
+      seed,
+      day: currentDay,
+      orders: purchases,
+      state: effective,
+      d2c: config.d2c,
+      price: effective.averageOrderValue,
+      spend: dailySpend,
+    });
+    d2cResult = storeView;
+    platformPurchases = storeView.reportedPurchases;
+    revenue = platformPurchases * platformPurchaseValue;
+  }
+
+  // Ads-dashboard KPIs use what the platform reports.
+  const conversionRatePercent = clicks > 0 ? (platformPurchases / clicks) * 100 : 0;
+  const cpa = platformPurchases > 0 ? dailySpend / platformPurchases : null;
   const roas = dailySpend > 0 ? revenue / dailySpend : 0;
 
   // ── Step 11: Advance the learning phase on today's optimisation events ───
-  const learningStep = advanceLearning(learning, purchases);
+  // The platform optimises on the events it receives.
+  const learningStep = advanceLearning(learning, platformPurchases);
   state.learning = learningStep.status;
   if (learningStep.transition === 'EXITED_LEARNING') {
     ruleEffects.push({
@@ -342,7 +386,7 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     impressions,
     reach: incrementalReach,
     clicks,
-    purchases,
+    purchases: platformPurchases,
     revenue,
     cpm,
     ctrPercent,
@@ -352,6 +396,7 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     roas,
     frequency,
     hiddenState: state,
+    ...(d2cResult ? { d2c: d2cResult } : {}),
   };
 
   return {

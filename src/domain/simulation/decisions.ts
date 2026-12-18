@@ -10,6 +10,8 @@ import type {
   AdjustBudgetPayload,
   ImproveLandingPagePayload,
   LaunchOfferPayload,
+  PushPrepaidPayload,
+  ShiftTierMixPayload,
 } from './types';
 import {
   CREATIVE_UPLIFT,
@@ -20,6 +22,7 @@ import {
 } from './constants';
 import { clamp } from './metrics';
 import { budgetChangeResetsLearning, learningResetReason } from './learning';
+import { CAPI_ATTRIBUTION_FACTOR, PREPAID_PUSH_EFFECTS, shiftTierMix, smallTownShare } from './d2c';
 
 export interface DecisionApplicationResult {
   hiddenState: HiddenState;
@@ -129,6 +132,40 @@ export function applyDecision(
     case 'PAUSE':
       effects.push('Campaign paused — next day will have zero delivery.');
       break;
+
+    case 'ENABLE_CAPI':
+      state.capiEnabled = true;
+      state.attributionFactor = Math.max(state.attributionFactor ?? 0, CAPI_ATTRIBUTION_FACTOR);
+      effects.push(
+        'Conversions API turned on: server-side purchase events now back up the browser pixel. ' +
+        'Modelled as more purchases reported to the platform and a stronger optimisation signal (teaching device).',
+      );
+      break;
+
+    case 'PUSH_PREPAID': {
+      const payload = decision.payload as PushPrepaidPayload;
+      const previous = PREPAID_PUSH_EFFECTS[(state.prepaidDiscountPercent ?? 0) as 0 | 5 | 10] ?? PREPAID_PUSH_EFFECTS[0];
+      const next = PREPAID_PUSH_EFFECTS[payload.discountPercent];
+      state.codShare = clamp((state.codShare ?? 0) - previous.codShareDelta + next.codShareDelta, 0, 1);
+      state.prepaidDiscountPercent = payload.discountPercent;
+      effects.push(
+        `Prepaid nudge: ${payload.discountPercent}% off for paying online. COD share now ${Math.round(state.codShare * 100)}%. ` +
+        'Fewer COD orders means fewer returns, but every prepaid order earns less and some shoppers drop off at checkout.',
+      );
+      break;
+    }
+
+    case 'SHIFT_TIER_MIX': {
+      const payload = decision.payload as ShiftTierMixPayload;
+      if (state.tierMix) state.tierMix = shiftTierMix(state.tierMix, payload.direction);
+      const share = state.tierMix ? Math.round(smallTownShare(state.tierMix) * 100) : 0;
+      effects.push(
+        payload.direction === 'TOWARD_METRO'
+          ? `Targeting shifted toward metros and Tier 1 cities (Tier 2/3 now ${share}% of traffic): pricier impressions, fewer returns. Geo change restarts learning.`
+          : `Targeting shifted toward Tier 2/3 towns (now ${share}% of traffic): cheaper impressions, more returns. Geo change restarts learning.`,
+      );
+      break;
+    }
   }
 
   // Single source of truth for significant edits: see learning.ts.
@@ -237,6 +274,39 @@ export function validateDecision(
         errors.push('An offer is already active. Wait for it to expire.');
       }
       break;
+
+    case 'ENABLE_CAPI':
+      if (hiddenState.codShare === undefined) errors.push('The Conversions API decision needs an India D2C brief.');
+      if (hiddenState.capiEnabled) errors.push('The Conversions API is already on.');
+      break;
+
+    case 'PUSH_PREPAID': {
+      if (hiddenState.codShare === undefined) errors.push('Prepaid nudges need an India D2C brief.');
+      const { discountPercent } = decision.payload as PushPrepaidPayload;
+      if ((hiddenState.prepaidDiscountPercent ?? 0) === discountPercent) {
+        errors.push(`A ${discountPercent}% prepaid discount is already running.`);
+      }
+      break;
+    }
+
+    case 'SHIFT_TIER_MIX': {
+      if (!hiddenState.tierMix) {
+        errors.push('City-tier targeting needs an India D2C brief.');
+        break;
+      }
+      const lastShift = findLastActionDay(recentDecisions, 'SHIFT_TIER_MIX');
+      const activeDaysSince = lastShift
+        ? activeDays.filter(d => d.dayNumber > lastShift.dayNumber).length
+        : Infinity;
+      if (activeDaysSince < DECISION_CONSTRAINTS.CHANGE_AUDIENCE_COOLDOWN) {
+        errors.push(`City-tier targeting can change every ${DECISION_CONSTRAINTS.CHANGE_AUDIENCE_COOLDOWN} active days.`);
+      }
+      const { direction } = decision.payload as ShiftTierMixPayload;
+      const small = smallTownShare(hiddenState.tierMix);
+      if (direction === 'TOWARD_METRO' && small < 0.05) errors.push('Almost no Tier 2/3 traffic left to shift.');
+      if (direction === 'TOWARD_TIER_2_3' && small > 0.95) errors.push('Almost no metro or Tier 1 traffic left to shift.');
+      break;
+    }
 
     case 'PAUSE':
       // The decision shapes the next day; pausing the final day is not allowed.

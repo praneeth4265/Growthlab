@@ -78,6 +78,14 @@ Industry presets are generic (FASHION, SKINCARE, EDTECH, FITNESS, RESTAURANT). N
 - Gap 7 (roles, batches, age) is Week 3 work. Gaps 3 and 4 (India D2C economics in the engine, attribution) are Week 2: the standalone break-even engine is in `src/domain/economics/`.
 - Server-side decision validation, a public DTO for the browser, a campaign lifecycle state machine and replay were added (`campaign-dto.ts`, `lifecycle.ts`).
 
+## Status after Milestone 2 (India D2C layer)
+
+- `d2c.ts`: for briefs with `config.d2c`, each day's true orders are split COD/prepaid (seeded binomial), returned by mode × city-tier RTO, and turned into delivered orders and delivered contribution with the same cost terms as `src/domain/economics`. On average, contribution per order equals the break-even engine's CM (tested to 1%). Returns are booked on the order day (simplification).
+- The platform reports a share of true orders: attribution factor × pixel health. Ads-dashboard KPIs (purchases, CPA, ROAS, CVR) use reported purchases; learning advances on reported purchases. Legacy briefs without `d2c` behave as before.
+- New decisions: `ENABLE_CAPI` (attribution 0.95, learning penalties halved — teaching device), `PUSH_PREPAID` (5% or 10%: lower COD share, small CVR cost, discount on prepaid revenue), `SHIFT_TIER_MIX` (±15 points between metros/Tier 1 and Tier 2/3; changes CPM and RTO; resets learning).
+- New events: festive CPM spike, pixel break, Tier 3 RTO surge (templates in `d2c.ts`).
+- `CampaignDay.d2c` stores the store view; the command centre shows it next to the ads dashboard.
+
 ## Baseline health (Milestone 0)
 
 - `npm test`: 2 files, 8 tests, all passing (`tests/unit/simulation/engine.test.ts`, `tests/unit/server/permissions.test.ts`).

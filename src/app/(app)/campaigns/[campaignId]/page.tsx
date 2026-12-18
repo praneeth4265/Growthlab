@@ -9,6 +9,7 @@ import { DecisionDesk } from '@/components/campaign/decision-desk';
 import { EventFeed } from '@/components/campaign/event-feed';
 import { CampaignTimeline } from '@/components/campaign/campaign-timeline';
 import { ReplayButton } from '@/components/campaign/replay-button';
+import { StoreView } from '@/components/campaign/store-view';
 import type { DecisionInput } from '@/domain/simulation/types';
 import {
   TrendingUp,
@@ -237,6 +238,9 @@ export default function CommandCentrePage({
         <div className="space-y-6">
           {/* Key 4 Highlights */}
           <KpiGrid currentDayData={currentDayData} previousDayData={previousDayData} />
+
+          {/* India D2C briefs: platform view next to the store view */}
+          <StoreView days={days} />
 
           {/* Trend Chart + Market Signals */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

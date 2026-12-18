@@ -31,6 +31,9 @@ export const decisionSchema = z.discriminatedUnion('type', [
     discountPercent: z.union([z.literal(10), z.literal(15), z.literal(20)]),
   }),
   decision('PAUSE', {}),
+  decision('ENABLE_CAPI', {}),
+  decision('PUSH_PREPAID', { discountPercent: z.union([z.literal(5), z.literal(10)]) }),
+  decision('SHIFT_TIER_MIX', { direction: z.enum(['TOWARD_METRO', 'TOWARD_TIER_2_3']) }),
 ]);
 
 export const advanceCampaignSchema = z.strictObject({

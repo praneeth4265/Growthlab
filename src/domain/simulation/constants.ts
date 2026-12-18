@@ -222,7 +222,8 @@ export const OFFER_STRENGTH_OPTIONS: Record<'WEAK' | 'STANDARD' | 'STRONG', {
 
 // ─── All Possible Decision Types ─────────────────────────────────────────────
 
-export const ALL_DECISION_TYPES: DecisionType[] = [
+/** Decisions available in every scenario. */
+export const CORE_DECISION_TYPES: DecisionType[] = [
   'DO_NOTHING',
   'REFRESH_CREATIVE',
   'CHANGE_AUDIENCE',
@@ -231,6 +232,12 @@ export const ALL_DECISION_TYPES: DecisionType[] = [
   'LAUNCH_OFFER',
   'PAUSE',
 ];
+
+/** Decisions that need the India D2C layer (config.d2c). */
+export const D2C_DECISION_TYPES: DecisionType[] = ['ENABLE_CAPI', 'PUSH_PREPAID', 'SHIFT_TIER_MIX'];
+
+/** Every decision the engine supports. */
+export const ALL_DECISION_TYPES: DecisionType[] = [...CORE_DECISION_TYPES, ...D2C_DECISION_TYPES];
 
 // ─── Decision Quality Thresholds (PRD §15) ───────────────────────────────────
 
