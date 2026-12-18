@@ -661,3 +661,43 @@ export async function generateCampaignCsv(campaignId: string): Promise<string> {
 
   return [headers.join(','), ...rows].join('\n');
 }
+
+// ─── Public share summary ────────────────────────────────────────────────────
+
+export interface ShareSummary {
+  briefTitle: string;
+  briefSlug: string | null;
+  deliveredProfit: number;
+  platformRoas: number;
+  trueBreakEvenRoas: number | null;
+  spend: number;
+  score: number;
+  grade: string;
+}
+
+/**
+ * What a public share link may show about a finished run: totals only, no
+ * names, emails or decisions. Null unless the campaign is COMPLETED and is an
+ * India D2C brief.
+ */
+export async function getShareSummary(campaignId: string): Promise<ShareSummary | null> {
+  const campaign = await prisma.campaign.findUnique({
+    where: { id: campaignId },
+    include: { days: { orderBy: { dayNumber: 'asc' } }, decisions: { orderBy: { dayNumber: 'asc' } } },
+  });
+  if (!campaign || campaign.status !== 'COMPLETED' || campaign.finalScore === null) return null;
+  const config = parseConfig(campaign);
+  if (!config.d2c) return null;
+  const debrief = generateRunDebrief(config, campaign.days.map(toDaySnapshot), campaign.decisions.map(toDecisionRecord));
+  const t = debrief.totals!;
+  return {
+    briefTitle: config.scenarioTitle,
+    briefSlug: config.scenarioSlug ?? null,
+    deliveredProfit: t.deliveredProfit,
+    platformRoas: t.platformRoas,
+    trueBreakEvenRoas: t.trueBreakEvenRoas,
+    spend: t.spend,
+    score: campaign.finalScore,
+    grade: campaign.finalGrade ?? '',
+  };
+}

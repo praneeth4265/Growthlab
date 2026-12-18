@@ -5,6 +5,7 @@ import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { TrendingUp, Mail, Lock, User, ArrowRight, AlertCircle } from 'lucide-react';
+import { safeCallbackPath } from '@/lib/safe-redirect';
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -43,7 +44,7 @@ export default function SignUpPage() {
       if (result?.error) {
         setError('Account created but sign-in failed. Please sign in manually.');
       } else {
-        router.push('/dashboard');
+        router.push(safeCallbackPath(window.location.search));
         router.refresh();
       }
     } catch {

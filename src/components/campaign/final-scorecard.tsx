@@ -4,6 +4,7 @@ import type { ScoreBreakdown, MaterialEffect, DecisionReview, HiddenFactorReveal
 import { Award, ArrowRight, Download, Printer } from 'lucide-react';
 import Link from 'next/link';
 import { ReplayButton } from './replay-button';
+import { ShareButton } from './share-button';
 
 interface FinalScorecardProps {
   scoreBreakdown: ScoreBreakdown;
@@ -62,6 +63,7 @@ export function FinalScorecard({ scoreBreakdown, debrief, campaignId, scenarioSl
             Print Report
           </button>
           <ReplayButton campaignId={campaignId} />
+          <ShareButton campaignId={campaignId} />
           <Link
             href="/scenarios"
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-5 py-2 text-xs font-bold text-white shadow-lg shadow-brand-500/20 hover:scale-[1.02]"

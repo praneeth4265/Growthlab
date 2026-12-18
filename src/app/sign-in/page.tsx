@@ -5,6 +5,7 @@ import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { TrendingUp, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
+import { safeCallbackPath } from '@/lib/safe-redirect';
 
 export default function SignInPage() {
   const router = useRouter();
@@ -28,7 +29,7 @@ export default function SignInPage() {
       if (result?.error) {
         setError('Invalid email or password');
       } else {
-        router.push('/dashboard');
+        router.push(safeCallbackPath(window.location.search));
         router.refresh();
       }
     } catch {
