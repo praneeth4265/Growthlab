@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { simulateDay, dryRun } from '../../../src/domain/simulation/engine';
 import { calculateScore, evaluateDecision } from '../../../src/domain/simulation/scoring';
 import { validateKpiInvariants } from '../../../src/domain/simulation/metrics';
-import { INDUSTRY_PRESETS } from '../../../src/domain/simulation/constants';
+import { INDUSTRY_PRESETS, DRY_RUN_SEED } from '../../../src/domain/simulation/constants';
 import type { CampaignConfigSnapshot, DaySnapshot, DecisionInput, ActiveEvent } from '../../../src/domain/simulation/types';
 
 // Mock EdTech Scenario Config
@@ -92,6 +92,7 @@ describe('Simulation Engine — Unit Tests', () => {
       currentDay: 1,
       cumulativeSpend: 0,
       decisions: [],
+      seed: DRY_RUN_SEED,
     });
 
     const s = output.snapshot;
@@ -122,6 +123,7 @@ describe('Simulation Engine — Unit Tests', () => {
       currentDay: 1,
       cumulativeSpend: 0,
       decisions: [],
+      seed: DRY_RUN_SEED,
     };
 
     const run1 = simulateDay(input);
@@ -151,6 +153,7 @@ describe('Simulation Engine — Unit Tests', () => {
       currentDay: 2,
       cumulativeSpend: 4286,
       decisions: [],
+      seed: DRY_RUN_SEED,
     });
 
     // Fatigue should decrease (reduced by 45 minus growth)
@@ -178,6 +181,7 @@ describe('Simulation Engine — Unit Tests', () => {
       currentDay: 3,
       cumulativeSpend: 8572,
       decisions: [],
+      seed: DRY_RUN_SEED,
     });
 
     expect(output.snapshot.hiddenState.learningDays).toBe(0);
@@ -192,6 +196,7 @@ describe('Simulation Engine — Unit Tests', () => {
       currentDay: 4, // Event scheduled on Day 4
       cumulativeSpend: 12858,
       decisions: [],
+      seed: DRY_RUN_SEED,
     });
 
     expect(output.newEvents.length).toBe(1);

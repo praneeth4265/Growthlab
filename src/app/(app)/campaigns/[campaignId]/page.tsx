@@ -143,6 +143,11 @@ export default function CommandCentrePage({
           </div>
           <p className="text-xs text-text-secondary mt-1">
             {config.industry} • {config.difficulty} Difficulty • Purchase Objective
+            {currentDayData?.learningPhase && (
+              <span className="ml-2 px-2 py-0.5 rounded-full bg-surface-3 text-text-primary font-semibold">
+                {currentDayData.learningPhase === 'ACTIVE' ? 'Active' : currentDayData.learningPhase === 'LEARNING_LIMITED' ? 'Learning Limited' : 'Learning'}
+              </span>
+            )}
           </p>
         </div>
 

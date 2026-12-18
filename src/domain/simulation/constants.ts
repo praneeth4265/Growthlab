@@ -245,3 +245,15 @@ export const DECISION_QUALITY_THRESHOLDS = {
 // ─── Engine Version ──────────────────────────────────────────────────────────
 
 export const ENGINE_VERSION = '1.0.0' as const;
+
+// ─── Randomness (Milestone 2b) ───────────────────────────────────────────────
+
+/**
+ * Day-to-day CPM spread around the modelled median, as the sigma of a
+ * log-normal. ESTIMATE: a teaching assumption (about ±12% on a typical day),
+ * not a measured India figure.
+ */
+export const CPM_DAILY_SIGMA = 0.12;
+
+/** Seed used for admin dry runs, so a scenario's preview is reproducible. */
+export const DRY_RUN_SEED = 'dry-run-default-seed';

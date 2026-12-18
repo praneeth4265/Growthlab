@@ -259,6 +259,7 @@ export async function launchCampaign(campaignId: string): Promise<CampaignSummar
     currentDay: 1,
     cumulativeSpend: 0,
     decisions: [],
+    seed: campaign.simulationSeed,
   });
 
   try {
@@ -360,6 +361,7 @@ export async function advanceCampaign(
     currentDay: nextDayNumber,
     cumulativeSpend,
     decisions: decisionHistory,
+    seed: campaign.simulationSeed,
   });
 
   const isFinalDay = nextDayNumber >= campaign.totalDays;
@@ -509,6 +511,8 @@ export async function getCampaignState(campaignId: string) {
       cpa: d.cpa,
       roas: d.roas,
       frequency: d.frequency,
+      // Visible in real ad managers, so not hidden: the learning status for that day.
+      learningPhase: (JSON.parse(d.hiddenState) as HiddenState).learning?.phase ?? null,
       ruleEffects: d.ruleEffects.map(e => ({
         code: e.code,
         category: e.category,

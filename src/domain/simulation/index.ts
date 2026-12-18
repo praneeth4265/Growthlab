@@ -8,3 +8,5 @@ export * from './engine';
 export * from './scoring';
 export * from './explanations';
 export * from './lifecycle';
+export * from './learning';
+export * from './random';

@@ -47,6 +47,18 @@ export interface HiddenState {
   dailyBudget: number;         // currency
   averageOrderValue: number;   // currency
   activeOffer?: ActiveOffer;
+  /** Learning-phase state machine. Absent in older saved states; derived from learningDays then. */
+  learning?: LearningStatus;
+}
+
+export type LearningPhase = 'LEARNING' | 'ACTIVE' | 'LEARNING_LIMITED';
+
+export interface LearningStatus {
+  phase: LearningPhase;
+  /** Optimisation events per delivered day since the last reset, newest last, at most 7 entries. */
+  eventWindow: number[];
+  /** Delivered days since the last reset. */
+  daysInPhase: number;
 }
 
 export interface ActiveOffer {
@@ -191,6 +203,8 @@ export interface SimulationInput {
   currentDay: number;
   cumulativeSpend: number;
   decisions: Array<{ dayNumber: number; type: DecisionType; payload: DecisionPayload }>;
+  /** Campaign seed. All randomness is keyed by (seed, stream, day). */
+  seed: string;
 }
 
 export interface SimulationOutput {
@@ -198,6 +212,8 @@ export interface SimulationOutput {
   snapshot: DaySnapshot;
   /** State the day's metrics were computed from: base state plus active event modifiers. Not persisted. */
   effectiveState: HiddenState;
+  /** The model's expected rates before random variation. Not persisted. */
+  modelled: { medianCpm: number; ctrPercent: number; conversionRatePercent: number };
   newEvents: EventOccurrence[];
   /** Events still active on the next day. */
   nextActiveEvents: ActiveEvent[];

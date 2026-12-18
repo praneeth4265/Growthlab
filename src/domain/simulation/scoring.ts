@@ -9,7 +9,6 @@ import type {
   ScoreBreakdown,
   Grade,
   CampaignConfigSnapshot,
-  AdjustBudgetPayload,
   DecisionType,
   DecisionPayload,
 } from './types';
@@ -19,9 +18,9 @@ import {
   GRADE_THRESHOLDS,
   DIFFICULTY_SETTINGS,
   DECISION_QUALITY_THRESHOLDS,
-  DECISION_CONSTRAINTS,
 } from './constants';
 import { clamp } from './metrics';
+import { learningResetReason } from './learning';
 
 /**
  * Calculate the full score breakdown for a completed campaign.
@@ -207,12 +206,7 @@ export function evaluateAllDecisions(
  * budget change larger than the material threshold (modelled heuristic).
  */
 export function resetsLearning(decision: DecisionInput): boolean {
-  if (decision.type === 'CHANGE_AUDIENCE') return true;
-  if (decision.type === 'ADJUST_BUDGET') {
-    const { changePercent } = decision.payload as AdjustBudgetPayload;
-    return Math.abs(changePercent) > DECISION_CONSTRAINTS.MATERIAL_BUDGET_THRESHOLD * 100;
-  }
-  return false;
+  return learningResetReason(decision) !== null;
 }
 
 /**

@@ -1,0 +1,128 @@
+[
+  {
+    "day": 1,
+    "spend": 4286,
+    "impressions": 9135,
+    "clicks": 176,
+    "purchases": 3,
+    "revenue": 5400,
+    "learning": "LEARNING"
+  },
+  {
+    "day": 2,
+    "spend": 4286,
+    "impressions": 9220,
+    "clicks": 152,
+    "purchases": 6,
+    "revenue": 10800,
+    "learning": "LEARNING"
+  },
+  {
+    "day": 3,
+    "spend": 4286,
+    "impressions": 7899,
+    "clicks": 152,
+    "purchases": 4,
+    "revenue": 7200,
+    "learning": "LEARNING"
+  },
+  {
+    "day": 4,
+    "spend": 4286,
+    "impressions": 8265,
+    "clicks": 140,
+    "purchases": 5,
+    "revenue": 9000,
+    "learning": "LEARNING"
+  },
+  {
+    "day": 5,
+    "spend": 4286,
+    "impressions": 8040,
+    "clicks": 124,
+    "purchases": 4,
+    "revenue": 7200,
+    "learning": "LEARNING"
+  },
+  {
+    "day": 6,
+    "spend": 4286,
+    "impressions": 7633,
+    "clicks": 120,
+    "purchases": 3,
+    "revenue": 5400,
+    "learning": "LEARNING"
+  },
+  {
+    "day": 7,
+    "spend": 4286,
+    "impressions": 8384,
+    "clicks": 131,
+    "purchases": 2,
+    "revenue": 3600,
+    "learning": "LEARNING_LIMITED"
+  },
+  {
+    "day": 8,
+    "spend": 4286,
+    "impressions": 8889,
+    "clicks": 121,
+    "purchases": 2,
+    "revenue": 3600,
+    "learning": "LEARNING_LIMITED"
+  },
+  {
+    "day": 9,
+    "spend": 4286,
+    "impressions": 8426,
+    "clicks": 109,
+    "purchases": 4,
+    "revenue": 7200,
+    "learning": "LEARNING_LIMITED"
+  },
+  {
+    "day": 10,
+    "spend": 4286,
+    "impressions": 8529,
+    "clicks": 127,
+    "purchases": 2,
+    "revenue": 3600,
+    "learning": "LEARNING_LIMITED"
+  },
+  {
+    "day": 11,
+    "spend": 4286,
+    "impressions": 7598,
+    "clicks": 100,
+    "purchases": 3,
+    "revenue": 5400,
+    "learning": "LEARNING_LIMITED"
+  },
+  {
+    "day": 12,
+    "spend": 4286,
+    "impressions": 8683,
+    "clicks": 96,
+    "purchases": 2,
+    "revenue": 3600,
+    "learning": "LEARNING_LIMITED"
+  },
+  {
+    "day": 13,
+    "spend": 4286,
+    "impressions": 8274,
+    "clicks": 96,
+    "purchases": 3,
+    "revenue": 5400,
+    "learning": "LEARNING_LIMITED"
+  },
+  {
+    "day": 14,
+    "spend": 4282,
+    "impressions": 8617,
+    "clicks": 85,
+    "purchases": 5,
+    "revenue": 9000,
+    "learning": "LEARNING_LIMITED"
+  }
+]

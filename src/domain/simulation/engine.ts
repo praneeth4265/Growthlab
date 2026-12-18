@@ -1,6 +1,7 @@
 // ─── Core Simulation Engine ──────────────────────────────────────────────────
 // PRD §12 — Daily execution order, §14 — Deterministic rules
-// Pure function: no DB, no React, no HTTP, no Math.random(), no clock
+// Pure function: no DB, no React, no HTTP, no Math.random(), no clock.
+// Randomness comes only from random.ts, keyed by (seed, stream, day).
 
 import type {
   SimulationInput,
@@ -11,12 +12,11 @@ import type {
   CampaignConfigSnapshot,
   ActiveEvent,
 } from './types';
-import { DIFFICULTY_SETTINGS, CLAMPS } from './constants';
+import { DIFFICULTY_SETTINGS, CLAMPS, CPM_DAILY_SIGMA, DRY_RUN_SEED } from './constants';
 import {
   clamp,
   calcCompetitionMultiplier,
   calcSeasonalityCpmMultiplier,
-  calcLearningCpmMultiplier,
   calcBudgetPressureMultiplier,
   calcUniqueShare,
   calcFatigueGrowth,
@@ -26,19 +26,26 @@ import {
   calcOfferClickMultiplier,
   calcBrandClickMultiplier,
   calcFatigueCtrMultiplier,
-  calcLearningCtrMultiplier,
   calcSeasonalityCtrMultiplier,
   calcLandingMultiplier,
   calcAudienceConversionMultiplier,
   calcOfferConversionMultiplier,
   calcBrandConversionMultiplier,
   calcSeasonalityConversionMultiplier,
-  calcLearningConversionMultiplier,
   calcCreativeQualifiedClickMultiplier,
   validateKpiInvariants,
 } from './metrics';
 import { applyDecision } from './decisions';
 import { resolveEvents, applyEventModifiers } from './events';
+import {
+  advanceLearning,
+  learningResetReason,
+  learningStatusFromLegacy,
+  startLearning,
+  LEARNING_CPM_MULTIPLIER,
+  LEARNING_CVR_MULTIPLIER,
+} from './learning';
+import { createRng, sampleBinomial, sampleLogNormal } from './random';
 
 /**
  * Execute one simulation day.
@@ -48,21 +55,23 @@ import { resolveEvents, applyEventModifiers } from './events';
  * 3. Resolve events
  * 4. If paused: persist zero delivery and stop
  * 5. Update learning, creative age, fatigue, saturation
- * 6. Calculate CPM
+ * 6. Calculate CPM (log-normal around the modelled median)
  * 7. Calculate spend and impressions
  * 8. Calculate reach/frequency
- * 9. Calculate CTR/clicks
- * 10. Calculate CVR/purchases/revenue/CPA/ROAS
- * 11. Build rule-effect ledger
- * 12. Return results for persistence
+ * 9. Calculate CTR/clicks (clicks ~ Binomial(impressions, CTR))
+ * 10. Calculate CVR/purchases/revenue/CPA/ROAS (purchases ~ Binomial(clicks, CVR))
+ * 11. Advance the learning phase on today's optimisation events
+ * 12. Build the rule-effect ledger and return results for persistence
  *
- * State model: `state` is the BASE hidden state that is persisted day to day.
- * Event effects are never written into it. Metric inputs are read from the
- * EFFECTIVE state (base + active event modifiers), so an event's effect ends
- * when the event expires.
+ * State model: `state` is the BASE hidden state persisted day to day. Event
+ * effects are never written into it. Metric inputs are read from the
+ * EFFECTIVE state (base + active event modifiers).
+ *
+ * Reported KPIs (CPM, CTR, CVR, CPA, ROAS) are derived from the drawn counts
+ * and money, never set independently (PRD FR-16).
  */
 export function simulateDay(input: SimulationInput): SimulationOutput {
-  const { config, priorSnapshot, decision, activeEvents, currentDay, cumulativeSpend } = input;
+  const { config, priorSnapshot, decision, activeEvents, currentDay, cumulativeSpend, seed } = input;
   const ruleEffects: RuleEffectOutput[] = [];
 
   // ── Step 2: Apply prior-day decision ──────────────────────────────────────
@@ -90,11 +99,26 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
   ruleEffects.push(...eventResult.ruleEffects);
   const activeToday = eventResult.activeToday;
 
+  // ── Learning reset (a significant edit restarts learning, even before a paused day) ──
+  let learning = state.learning ?? learningStatusFromLegacy(state.learningDays);
+  if (decisionResult.learningReset) {
+    learning = startLearning();
+    state.learningDays = 0;
+    ruleEffects.push({
+      code: 'LEARNING_RESET',
+      category: 'LEARNING',
+      explanation: 'Significant edit — the learning phase restarts and its event counter is cleared. Expect weaker efficiency until it exits.',
+      metadata: { reason: learningResetReason(decision) },
+    });
+  }
+  state.learning = learning;
+
   // ── Step 4: If paused, zero delivery ──────────────────────────────────────
   if (decision.type === 'PAUSE') {
     return {
       snapshot: createZeroDaySnapshot(currentDay, state),
       effectiveState: applyEventModifiers(state, activeToday),
+      modelled: { medianCpm: 0, ctrPercent: 0, conversionRatePercent: 0 },
       newEvents: eventResult.newEvents,
       nextActiveEvents: eventResult.nextActiveEvents,
       ruleEffects,
@@ -102,33 +126,21 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     };
   }
 
-  // ── Step 5: Update learning, creative age, fatigue, saturation ────────────
+  // ── Step 5: Update stable-day count, creative age, offer ──────────────────
   const difficulty = DIFFICULTY_SETTINGS[config.difficulty];
   const fatigueThreshold = difficulty.fatigueThreshold;
 
-  // Learning update (PRD §14.E)
-  if (decisionResult.learningReset) {
-    state.learningDays = 0;
-    ruleEffects.push({
-      code: 'LEARNING_RESET',
-      category: 'LEARNING',
-      explanation: 'Learning phase reset — expect temporary efficiency reduction.',
-      metadata: { reason: decision.type },
-    });
-  } else {
+  if (!decisionResult.learningReset) {
     state.learningDays = Math.min(state.learningDays + 1, 7);
   }
 
-  // Creative age
   if (decision.type !== 'REFRESH_CREATIVE') {
     state.creativeAgeDays += 1;
   }
 
-  // Offer expiry
   if (state.activeOffer) {
     state.activeOffer = { ...state.activeOffer, daysRemaining: state.activeOffer.daysRemaining - 1 };
     if (state.activeOffer.daysRemaining <= 0) {
-      // Restore AOV, reduce offer strength
       state.averageOrderValue = state.activeOffer.originalAOV;
       state.offerStrength = clamp(state.offerStrength - 15, 0, 100);
       state.activeOffer = undefined;
@@ -141,32 +153,19 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     }
   }
 
-  // ── Step 6: Calculate CPM (PRD §14.A) ─────────────────────────────────────
+  // ── Step 6: Calculate CPM (PRD §14.A), drawn log-normal around the median ─
   const cpmInputs = applyEventModifiers(state, activeToday);
   const competitionMultiplier = calcCompetitionMultiplier(cpmInputs.competitionPressure);
   const seasonalityCpmMultiplier = calcSeasonalityCpmMultiplier(cpmInputs.seasonalityIndex);
-  const learningCpmMultiplier = calcLearningCpmMultiplier(cpmInputs.learningDays);
+  const learningCpmMultiplier = LEARNING_CPM_MULTIPLIER[learning.phase];
   const budgetPressureMultiplier = calcBudgetPressureMultiplier(state.dailyBudget, config.baselineDailyBudget);
 
-  const cpm = config.baseMetrics.baseCpm
+  const medianCpm = config.baseMetrics.baseCpm
     * competitionMultiplier
     * seasonalityCpmMultiplier
     * learningCpmMultiplier
     * budgetPressureMultiplier;
-
-  ruleEffects.push({
-    code: 'CPM_CALCULATION',
-    category: 'DELIVERY',
-    magnitude: cpm,
-    explanation: `CPM: ₹${cpm.toFixed(2)} = base ₹${config.baseMetrics.baseCpm} × competition ${competitionMultiplier.toFixed(3)} × seasonality ${seasonalityCpmMultiplier.toFixed(3)} × learning ${learningCpmMultiplier.toFixed(3)} × budget pressure ${budgetPressureMultiplier.toFixed(3)}`,
-    metadata: {
-      baseCpm: config.baseMetrics.baseCpm,
-      competitionMultiplier,
-      seasonalityCpmMultiplier,
-      learningCpmMultiplier,
-      budgetPressureMultiplier,
-    },
-  });
+  const drawnCpm = sampleLogNormal(createRng(seed, 'cpm', currentDay), medianCpm, CPM_DAILY_SIGMA);
 
   // ── Step 7: Calculate spend and impressions ───────────────────────────────
   const remainingBudget = config.totalBudget - cumulativeSpend;
@@ -177,7 +176,24 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
   );
   const dailySpend = Math.max(Math.min(plannedSpend, remainingBudget), 0);
 
-  const impressions = cpm > 0 ? Math.floor((dailySpend / cpm) * 1000) : 0;
+  const impressions = drawnCpm > 0 ? Math.floor((dailySpend / drawnCpm) * 1000) : 0;
+  const cpm = impressions > 0 ? (dailySpend / impressions) * 1000 : 0;
+
+  ruleEffects.push({
+    code: 'CPM_CALCULATION',
+    category: 'DELIVERY',
+    magnitude: cpm,
+    explanation: `CPM: ₹${cpm.toFixed(2)} (modelled median ₹${medianCpm.toFixed(2)} = base ₹${config.baseMetrics.baseCpm} × competition ${competitionMultiplier.toFixed(3)} × seasonality ${seasonalityCpmMultiplier.toFixed(3)} × learning ${learningCpmMultiplier.toFixed(3)} × budget pressure ${budgetPressureMultiplier.toFixed(3)}; daily variation applied)`,
+    metadata: {
+      baseCpm: config.baseMetrics.baseCpm,
+      medianCpm,
+      competitionMultiplier,
+      seasonalityCpmMultiplier,
+      learningCpmMultiplier,
+      budgetPressureMultiplier,
+      learningPhase: learning.phase,
+    },
+  });
 
   ruleEffects.push({
     code: 'SPEND_CALCULATION',
@@ -227,41 +243,40 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
   // Effective state for engagement and conversion (includes the updated fatigue)
   const effective = applyEventModifiers(state, activeToday);
 
-  // ── Step 9: Calculate CTR/clicks (PRD §14.C) ─────────────────────────────
+  // ── Step 9: CTR/clicks (PRD §14.C) — clicks ~ Binomial(impressions, CTR) ─
   const creativeMultiplier = calcCreativeMultiplier(effective.creativeQuality);
   const audienceClickMultiplier = calcAudienceClickMultiplier(effective.audienceFit);
   const offerClickMultiplier = calcOfferClickMultiplier(effective.offerStrength);
   const brandClickMultiplier = calcBrandClickMultiplier(effective.brandAwareness);
   const fatigueCtrMultiplier = calcFatigueCtrMultiplier(effective.creativeFatigue);
-  const learningCtrMultiplier = calcLearningCtrMultiplier(effective.learningDays);
   const seasonalityCtrMultiplier = calcSeasonalityCtrMultiplier(effective.seasonalityIndex);
 
-  const ctrPercent = clamp(
+  const modelledCtrPercent = clamp(
     config.baseMetrics.baseCtrPercent
       * creativeMultiplier
       * audienceClickMultiplier
       * offerClickMultiplier
       * brandClickMultiplier
       * fatigueCtrMultiplier
-      * learningCtrMultiplier
       * seasonalityCtrMultiplier,
     CLAMPS.CTR_MIN,
     CLAMPS.CTR_MAX,
   );
 
-  const clicks = Math.floor(impressions * ctrPercent / 100);
+  const clicks = sampleBinomial(createRng(seed, 'clicks', currentDay), impressions, modelledCtrPercent / 100);
+  const ctrPercent = impressions > 0 ? (clicks / impressions) * 100 : 0;
   const cpc = clicks > 0 ? dailySpend / clicks : 0;
 
-  // ── Step 10: Calculate CVR/purchases/revenue/CPA/ROAS (PRD §14.D) ────────
+  // ── Step 10: CVR/purchases (PRD §14.D) — purchases ~ Binomial(clicks, CVR) ─
   const landingMultiplier = calcLandingMultiplier(effective.landingPageQuality);
   const audienceConversionMultiplier = calcAudienceConversionMultiplier(effective.audienceFit);
   const offerConversionMultiplier = calcOfferConversionMultiplier(effective.offerStrength);
   const brandConversionMultiplier = calcBrandConversionMultiplier(effective.brandAwareness);
   const seasonalityConversionMultiplier = calcSeasonalityConversionMultiplier(effective.seasonalityIndex);
-  const learningConversionMultiplier = calcLearningConversionMultiplier(effective.learningDays);
+  const learningConversionMultiplier = LEARNING_CVR_MULTIPLIER[learning.phase];
   const creativeQualifiedClickMultiplier = calcCreativeQualifiedClickMultiplier(effective.creativeQuality);
 
-  const conversionRatePercent = clamp(
+  const modelledCvrPercent = clamp(
     config.baseMetrics.baseConversionRatePercent
       * landingMultiplier
       * audienceConversionMultiplier
@@ -274,7 +289,7 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     CLAMPS.CVR_MAX,
   );
 
-  let purchases = Math.floor(clicks * conversionRatePercent / 100);
+  let purchases = sampleBinomial(createRng(seed, 'purchases', currentDay), clicks, modelledCvrPercent / 100);
 
   // Apply purchase cap from events active today
   const purchaseCap = activeToday
@@ -284,11 +299,31 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     purchases = Math.min(purchases, purchaseCap);
   }
 
+  const conversionRatePercent = clicks > 0 ? (purchases / clicks) * 100 : 0;
   const revenue = purchases * effective.averageOrderValue;
   const cpa = purchases > 0 ? dailySpend / purchases : null;
   const roas = dailySpend > 0 ? revenue / dailySpend : 0;
 
-  // ── Step 11: Validate KPI invariants ──────────────────────────────────────
+  // ── Step 11: Advance the learning phase on today's optimisation events ───
+  const learningStep = advanceLearning(learning, purchases);
+  state.learning = learningStep.status;
+  if (learningStep.transition === 'EXITED_LEARNING') {
+    ruleEffects.push({
+      code: 'LEARNING_EXITED',
+      category: 'LEARNING',
+      explanation: 'Learning phase complete: about 50 optimisation events in the last 7 days. Delivery is now stable.',
+      metadata: { eventWindow: learningStep.status.eventWindow },
+    });
+  } else if (learningStep.transition === 'BECAME_LIMITED') {
+    ruleEffects.push({
+      code: 'LEARNING_LIMITED',
+      category: 'LEARNING',
+      explanation: 'Learning Limited: 7 days without reaching about 50 optimisation events. Consider a larger budget, a broader audience or a more frequent optimisation event.',
+      metadata: { eventWindow: learningStep.status.eventWindow },
+    });
+  }
+
+  // ── Step 12: Validate KPI invariants ──────────────────────────────────────
   const validation = validateKpiInvariants(
     dailySpend, impressions, state.cumulativeReach, clicks, purchases, state.audienceSize,
   );
@@ -301,7 +336,6 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     });
   }
 
-  // ── Build snapshot ────────────────────────────────────────────────────────
   const snapshot: DaySnapshot = {
     dayNumber: currentDay,
     spend: dailySpend,
@@ -323,6 +357,7 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
   return {
     snapshot,
     effectiveState: effective,
+    modelled: { medianCpm, ctrPercent: modelledCtrPercent, conversionRatePercent: modelledCvrPercent },
     newEvents: eventResult.newEvents,
     nextActiveEvents: eventResult.nextActiveEvents,
     ruleEffects,
@@ -382,7 +417,7 @@ export function createDayZeroSnapshot(config: CampaignConfigSnapshot): DaySnapsh
  * Run a complete no-decision dry run of a campaign for validation.
  * Uses the same event carry-over as live play. Returns all day snapshots.
  */
-export function dryRun(config: CampaignConfigSnapshot): DaySnapshot[] {
+export function dryRun(config: CampaignConfigSnapshot, seed: string = DRY_RUN_SEED): DaySnapshot[] {
   const snapshots: DaySnapshot[] = [];
   let activeEvents: ActiveEvent[] = [];
   let cumulativeSpend = 0;
@@ -397,6 +432,7 @@ export function dryRun(config: CampaignConfigSnapshot): DaySnapshot[] {
       currentDay: day,
       cumulativeSpend,
       decisions: [],
+      seed,
     });
 
     snapshots.push(result.snapshot);

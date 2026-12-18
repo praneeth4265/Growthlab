@@ -19,6 +19,7 @@ import {
   DECISION_CONSTRAINTS,
 } from './constants';
 import { clamp } from './metrics';
+import { budgetChangeResetsLearning, learningResetReason } from './learning';
 
 export interface DecisionApplicationResult {
   hiddenState: HiddenState;
@@ -41,7 +42,6 @@ export function applyDecision(
     state.activeOffer = { ...state.activeOffer };
   }
   const effects: string[] = [];
-  let learningReset = false;
   let materialBudgetChange = false;
 
   switch (decision.type) {
@@ -59,7 +59,7 @@ export function applyDecision(
       state.creativeFatigue = clamp(state.creativeFatigue - 45, 0, 100);
       state.creativeAgeDays = 1;
       effects.push(
-        `Creative refreshed: quality +${uplift} (now ${state.creativeQuality}), fatigue reduced by 45, creative age reset.`,
+        `Creative refreshed: quality +${uplift} (now ${state.creativeQuality}), fatigue reduced by 45, creative age reset. New creative restarts the learning phase.`,
       );
       break;
     }
@@ -73,8 +73,6 @@ export function applyDecision(
         DECISION_CONSTRAINTS.MIN_AUDIENCE_SIZE,
       );
       state.cumulativeReach = 0;
-      state.learningDays = 0;
-      learningReset = true;
       effects.push(
         `Audience ${payload.strategy.toLowerCase()}: fit ${effect.fitDelta > 0 ? '+' : ''}${effect.fitDelta} (now ${state.audienceFit}), ` +
         `size ${effect.sizeMultiplier > 1 ? '+' : ''}${Math.round((effect.sizeMultiplier - 1) * 100)}% (now ${state.audienceSize.toLocaleString()}), ` +
@@ -89,11 +87,7 @@ export function applyDecision(
       const newBudget = state.dailyBudget * (1 + changePercent / 100);
       state.dailyBudget = Math.max(newBudget, 0);
 
-      materialBudgetChange = Math.abs(changePercent) > DECISION_CONSTRAINTS.MATERIAL_BUDGET_THRESHOLD * 100;
-      if (materialBudgetChange) {
-        state.learningDays = 0;
-        learningReset = true;
-      }
+      materialBudgetChange = budgetChangeResetsLearning(changePercent);
 
       effects.push(
         `Budget adjusted by ${changePercent > 0 ? '+' : ''}${changePercent}% (now ₹${Math.round(state.dailyBudget).toLocaleString()}/day).` +
@@ -136,6 +130,9 @@ export function applyDecision(
       effects.push('Campaign paused — next day will have zero delivery.');
       break;
   }
+
+  // Single source of truth for significant edits: see learning.ts.
+  const learningReset = learningResetReason(decision) !== null;
 
   return { hiddenState: state, learningReset, materialBudgetChange, effects };
 }

@@ -88,12 +88,6 @@ export function calcSeasonalityCpmMultiplier(seasonalityIndex: number): number {
   return clamp(0.85 + (seasonalityIndex / 100) * 0.30, 0.90, 1.27);
 }
 
-export function calcLearningCpmMultiplier(learningDays: number): number {
-  if (learningDays < 3) return 1.08;
-  if (learningDays < 7) return 1.03;
-  return 1.00;
-}
-
 export function calcBudgetPressureMultiplier(dailyBudget: number, baselineDailyBudget: number): number {
   return dailyBudget > baselineDailyBudget * 1.20 ? 1.05 : 1.00;
 }
@@ -120,10 +114,6 @@ export function calcFatigueCtrMultiplier(creativeFatigue: number): number {
   return clamp(1 - creativeFatigue / 180, 0.45, 1.00);
 }
 
-export function calcLearningCtrMultiplier(learningDays: number): number {
-  return learningDays < 3 ? 0.94 : 1.00;
-}
-
 export function calcSeasonalityCtrMultiplier(seasonalityIndex: number): number {
   return clamp(0.90 + (seasonalityIndex / 100) * 0.10, 0.95, 1.04);
 }
@@ -148,10 +138,6 @@ export function calcBrandConversionMultiplier(brandAwareness: number): number {
 
 export function calcSeasonalityConversionMultiplier(seasonalityIndex: number): number {
   return clamp(0.70 + (seasonalityIndex / 100) * 0.40, 0.85, 1.26);
-}
-
-export function calcLearningConversionMultiplier(learningDays: number): number {
-  return learningDays < 3 ? 0.92 : 1.00;
 }
 
 export function calcCreativeQualifiedClickMultiplier(creativeQuality: number): number {

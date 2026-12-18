@@ -72,6 +72,12 @@ Industry presets are generic (FASHION, SKINCARE, EDTECH, FITNESS, RESTAURANT). N
 8. **Auth secret falls back to a hard-coded value** (`auth.ts`: `'dev-secret-change-in-production'`). Must be removed for production.
 9. **Engine logs from inside the domain layer** (`console.error` on invariant violation), which conflicts with the pure-function rule.
 
+## Status after Week 1
+
+- Gaps 1, 2, 5, 6, 8 and 9 are fixed. Learning is an event-counter state machine (`learning.ts`). Clicks and purchases are binomial draws and CPM is log-normal, all keyed by (campaign seed, stream, day) in `random.ts`. The A/B test was removed. Events are reversible modifiers (`events.ts`), and the dry run matches live play.
+- Gap 7 (roles, batches, age) is Week 3 work. Gaps 3 and 4 (India D2C economics in the engine, attribution) are Week 2: the standalone break-even engine is in `src/domain/economics/`.
+- Server-side decision validation, a public DTO for the browser, a campaign lifecycle state machine and replay were added (`campaign-dto.ts`, `lifecycle.ts`).
+
 ## Baseline health (Milestone 0)
 
 - `npm test`: 2 files, 8 tests, all passing (`tests/unit/simulation/engine.test.ts`, `tests/unit/server/permissions.test.ts`).

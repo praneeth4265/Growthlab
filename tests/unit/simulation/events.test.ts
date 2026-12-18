@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { simulateDay, dryRun, createDayZeroSnapshot } from '../../../src/domain/simulation/engine';
+import { DRY_RUN_SEED } from '../../../src/domain/simulation/constants';
 import {
   activeEventsForDay,
   applyEventModifiers,
@@ -92,6 +93,7 @@ function run(mode: 'carry' | 'rebuild'): DayResult[] {
       currentDay: day,
       cumulativeSpend: spent,
       decisions: [],
+      seed: DRY_RUN_SEED,
     });
 
     for (const ev of out.newEvents) {
@@ -126,7 +128,9 @@ describe('Market events are reversible', () => {
   });
 
   it('keeps purchases flowing after the events end (no permanent collapse)', () => {
-    expect(days[13].roas).toBeGreaterThan(0);
+    // With daily randomness a single day can have zero purchases, so check days 11–14 together.
+    const lateRoas = days.slice(10).reduce((sum, d) => sum + d.roas, 0);
+    expect(lateRoas).toBeGreaterThan(0);
   });
 
   it('gives identical results whether events are carried or rebuilt from stored occurrences', () => {
