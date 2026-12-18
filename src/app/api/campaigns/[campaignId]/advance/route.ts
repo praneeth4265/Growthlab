@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { requireAuthUser, requireCampaignOwner } from '@/server/permissions';
 import { advanceCampaign } from '@/server/campaign-service';
 import { advanceCampaignSchema } from '@/validation/campaign';
-import { z } from 'zod';
+import { errorResponse } from '@/server/http-errors';
+import type { DecisionInput } from '@/domain/simulation/types';
 
 export async function POST(
   request: Request,
@@ -13,38 +14,25 @@ export async function POST(
     const { campaignId } = await params;
     await requireCampaignOwner(campaignId, user.id);
 
-    const idempotencyKey = request.headers.get('Idempotency-Key') || request.headers.get('idempotency-key');
-    if (!idempotencyKey) {
+    const idempotencyKey = request.headers.get('Idempotency-Key');
+    if (!idempotencyKey || idempotencyKey.length > 100) {
       return NextResponse.json(
-        { error: 'Idempotency-Key header is required' },
+        { error: 'A valid Idempotency-Key header is required' },
         { status: 400 },
       );
     }
 
-    const body = await request.json();
-    const validated = advanceCampaignSchema.parse(body);
+    const validated = advanceCampaignSchema.parse(await request.json());
 
-    const updatedCampaign = await advanceCampaign(
+    const campaign = await advanceCampaign(
       campaignId,
       validated.expectedCurrentDay,
-      validated.decision as any,
+      validated.decision as DecisionInput,
       idempotencyKey,
     );
 
-    return NextResponse.json(updatedCampaign);
+    return NextResponse.json(campaign);
   } catch (error) {
-    const msg = (error as Error).message;
-    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    if (msg === 'NOT_FOUND') return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    if (msg === 'DAY_MISMATCH') return NextResponse.json({ error: 'Day mismatch — campaign state has advanced' }, { status: 409 });
-    if (msg === 'CAMPAIGN_NOT_ACTIVE') return NextResponse.json({ error: 'Campaign is not active' }, { status: 400 });
-
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation failed', details: error.issues }, { status: 422 });
-    }
-
-    console.error('Error advancing campaign:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return errorResponse(error, 'Error advancing campaign');
   }
 }

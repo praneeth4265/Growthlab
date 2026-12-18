@@ -5,8 +5,6 @@ import type {
   DecisionInput,
   HiddenState,
   DecisionType,
-  ActiveOffer,
-  ActiveExperimentState,
   RefreshCreativePayload,
   ChangeAudiencePayload,
   AdjustBudgetPayload,
@@ -134,14 +132,6 @@ export function applyDecision(
       break;
     }
 
-    case 'START_AB_TEST':
-      effects.push('A/B test started: 50/50 spend split for 3 active delivery days.');
-      break;
-
-    case 'APPLY_AB_TEST_WINNER':
-      effects.push('A/B test winner applied.');
-      break;
-
     case 'PAUSE':
       effects.push('Campaign paused — next day will have zero delivery.');
       break;
@@ -157,21 +147,38 @@ export interface DecisionValidationResult {
   errors: string[];
 }
 
+/**
+ * Validate a decision made at the end of `currentDay` (it shapes day currentDay + 1).
+ * Pure. The server must call this before running the engine.
+ */
 export function validateDecision(
   decision: DecisionInput,
   currentDay: number,
   totalDays: number,
   hiddenState: HiddenState,
   recentDecisions: Array<{ dayNumber: number; type: DecisionType }>,
-  hasActiveExperiment: boolean,
-  hasCompletedExperiment: boolean,
-  hasActiveOffer: boolean,
   campaignStatus: string,
+  allowedActions: DecisionType[],
 ): DecisionValidationResult {
   const errors: string[] = [];
 
-  if (campaignStatus !== 'ACTIVE' && decision.type !== 'DO_NOTHING') {
+  if (campaignStatus !== 'ACTIVE') {
     errors.push('Campaign is not active.');
+    return { valid: false, errors };
+  }
+
+  if (currentDay >= totalDays) {
+    errors.push('Campaign has already reached its final day.');
+    return { valid: false, errors };
+  }
+
+  if (!allowedActions.includes(decision.type)) {
+    errors.push(`"${decision.type}" is not allowed in this scenario.`);
+    return { valid: false, errors };
+  }
+
+  if (decision.payload.type !== decision.type) {
+    errors.push('Decision payload does not match the decision type.');
     return { valid: false, errors };
   }
 
@@ -229,29 +236,15 @@ export function validateDecision(
     }
 
     case 'LAUNCH_OFFER':
-      if (hasActiveOffer) {
+      if (hiddenState.activeOffer) {
         errors.push('An offer is already active. Wait for it to expire.');
       }
       break;
 
-    case 'START_AB_TEST':
-      if (hasActiveExperiment) {
-        errors.push('An A/B test is already running.');
-      }
-      if (totalDays - currentDay < DECISION_CONSTRAINTS.AB_TEST_MIN_DAYS_REMAINING) {
-        errors.push(`Need at least ${DECISION_CONSTRAINTS.AB_TEST_MIN_DAYS_REMAINING} days remaining for A/B test.`);
-      }
-      break;
-
-    case 'APPLY_AB_TEST_WINNER':
-      if (!hasCompletedExperiment) {
-        errors.push('No completed A/B test to apply.');
-      }
-      break;
-
     case 'PAUSE':
-      if (currentDay >= totalDays) {
-        errors.push('Cannot pause on final day.');
+      // The decision shapes the next day; pausing the final day is not allowed.
+      if (currentDay + 1 >= totalDays) {
+        errors.push('Cannot pause the final day.');
       }
       break;
   }

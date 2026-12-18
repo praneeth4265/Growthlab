@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import type { DecisionType, DecisionInput, AllowedAction } from '@/domain/simulation/types';
+import { useState, type ComponentType } from 'react';
+import type { DecisionType, DecisionInput } from '@/domain/simulation/types';
 import { generateId } from '@/lib/utils';
 import {
   RotateCcw,
@@ -9,10 +9,8 @@ import {
   DollarSign,
   Globe,
   Tag,
-  FlaskConical,
   CheckCircle2,
   PauseCircle,
-  HelpCircle,
   AlertTriangle,
   ArrowRight,
 } from 'lucide-react';
@@ -29,7 +27,7 @@ const ACTION_CARDS: Array<{
   type: DecisionType;
   title: string;
   desc: string;
-  icon: any;
+  icon: ComponentType<{ className?: string }>;
 }> = [
   { type: 'DO_NOTHING', title: 'Maintain Current Settings', desc: 'No changes. Observe current trajectory.', icon: CheckCircle2 },
   { type: 'REFRESH_CREATIVE', title: 'Refresh Creative', desc: 'Launch new ad copy and visual assets to reduce fatigue.', icon: RotateCcw },
@@ -37,7 +35,6 @@ const ACTION_CARDS: Array<{
   { type: 'ADJUST_BUDGET', title: 'Adjust Daily Budget', desc: 'Scale up or scale down daily budget.', icon: DollarSign },
   { type: 'IMPROVE_LANDING_PAGE', title: 'Improve Landing Page', desc: 'Optimize page speed, layout, or checkout friction.', icon: Globe },
   { type: 'LAUNCH_OFFER', title: 'Launch Promotional Offer', desc: 'Add a discount offer to boost conversion rate.', icon: Tag },
-  { type: 'START_AB_TEST', title: 'Start A/B Test', desc: 'Split spend 50/50 for 3 days to test creative variant.', icon: FlaskConical },
   { type: 'PAUSE', title: 'Pause Delivery', desc: 'Temporarily stop delivery for next day.', icon: PauseCircle },
 ];
 
@@ -56,7 +53,6 @@ export function DecisionDesk({
   const [budgetPercent, setBudgetPercent] = useState<-20 | 10 | 20 | 40>(10);
   const [landingUplift, setLandingUplift] = useState<'MINOR' | 'MAJOR'>('MINOR');
   const [offerDiscount, setOfferDiscount] = useState<10 | 15 | 20>(15);
-  const [abVariantUplift, setAbVariantUplift] = useState<'MODERATE' | 'STRONG'>('MODERATE');
 
   const buildDecisionPayload = (): DecisionInput => {
     switch (selectedType) {
@@ -70,8 +66,6 @@ export function DecisionDesk({
         return { type: 'IMPROVE_LANDING_PAGE', payload: { type: 'IMPROVE_LANDING_PAGE', uplift: landingUplift } };
       case 'LAUNCH_OFFER':
         return { type: 'LAUNCH_OFFER', payload: { type: 'LAUNCH_OFFER', discountPercent: offerDiscount } };
-      case 'START_AB_TEST':
-        return { type: 'START_AB_TEST', payload: { type: 'START_AB_TEST', variantUplift: abVariantUplift } };
       case 'PAUSE':
         return { type: 'PAUSE', payload: { type: 'PAUSE' } };
       default:
@@ -221,24 +215,6 @@ export function DecisionDesk({
                   }`}
                 >
                   {d}% Discount (AOV -{d === 10 ? '10%' : d === 15 ? '15%' : '20%'})
-                </button>
-              ))}
-            </div>
-          )}
-
-          {selectedType === 'START_AB_TEST' && (
-            <div className="flex items-center gap-3 text-xs">
-              <span className="text-text-secondary font-medium">Variant Creative Quality:</span>
-              {(['MODERATE', 'STRONG'] as const).map(u => (
-                <button
-                  key={u}
-                  type="button"
-                  onClick={() => setAbVariantUplift(u)}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
-                    abVariantUplift === u ? 'bg-brand-500 text-white' : 'bg-surface-3 text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  {u === 'MODERATE' ? '+18 Quality Variant' : '+30 Quality Variant'}
                 </button>
               ))}
             </div>

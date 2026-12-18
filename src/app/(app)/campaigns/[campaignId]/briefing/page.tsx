@@ -2,8 +2,8 @@
 
 import { useEffect, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
-import { Target, Rocket, HelpCircle, ArrowRight } from 'lucide-react';
-import type { CampaignConfigSnapshot } from '@/domain/simulation/types';
+import { Target, Rocket, ArrowRight } from 'lucide-react';
+import type { CampaignSummary, PublicCampaignConfig } from '@/server/campaign-dto';
 
 export default function CampaignBriefingPage({
   params,
@@ -12,7 +12,7 @@ export default function CampaignBriefingPage({
 }) {
   const { campaignId } = use(params);
   const router = useRouter();
-  const [state, setState] = useState<any | null>(null);
+  const [state, setState] = useState<{ campaign: CampaignSummary; config: PublicCampaignConfig } | null>(null);
   const [loading, setLoading] = useState(true);
   const [launching, setLaunching] = useState(false);
   const [error, setError] = useState('');
@@ -71,7 +71,7 @@ export default function CampaignBriefingPage({
     return <div className="text-center py-12 text-xs text-danger">{error || 'Campaign not found.'}</div>;
   }
 
-  const config: CampaignConfigSnapshot = state.config;
+  const config: PublicCampaignConfig = state.config;
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-fade-in">
@@ -127,13 +127,13 @@ export default function CampaignBriefingPage({
             <div>
               <span className="text-text-tertiary block">Eligible Audience Size:</span>
               <span className="font-mono text-text-primary font-bold text-sm">
-                {config.initialHiddenState.audienceSize.toLocaleString()} people
+                {config.brief.audienceSize.toLocaleString()} people
               </span>
             </div>
             <div>
               <span className="text-text-tertiary block">Average Order Value (AOV):</span>
               <span className="font-mono text-text-primary font-bold text-sm">
-                ₹{config.initialHiddenState.averageOrderValue.toLocaleString()}
+                ₹{config.brief.averageOrderValue.toLocaleString()}
               </span>
             </div>
             <div>

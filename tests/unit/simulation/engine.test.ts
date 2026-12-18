@@ -49,8 +49,6 @@ const sampleConfig: CampaignConfigSnapshot = {
     'ADJUST_BUDGET',
     'IMPROVE_LANDING_PAGE',
     'LAUNCH_OFFER',
-    'START_AB_TEST',
-    'APPLY_AB_TEST_WINNER',
     'PAUSE',
   ],
   selectedEventVariantId: 'default',
@@ -198,7 +196,10 @@ describe('Simulation Engine — Unit Tests', () => {
 
     expect(output.newEvents.length).toBe(1);
     expect(output.newEvents[0].eventKey).toBe('competitor_sale');
-    expect(output.snapshot.hiddenState.competitionPressure).toBe(42 + 18);
+    // Changed intentionally: events no longer write into the persisted base state.
+    // The effect shows in the effective state used for that day's metrics.
+    expect(output.effectiveState.competitionPressure).toBe(42 + 18);
+    expect(output.snapshot.hiddenState.competitionPressure).toBe(42);
   });
 
   it('should complete a 14-day dry run without errors', () => {
@@ -222,15 +223,7 @@ describe('Simulation Engine — Unit Tests', () => {
       evaluateDecision(d, i + 1, snapshots[i], snapshots[i + 1], snapshots[i].hiddenState.learningDays),
     );
 
-    const score = calculateScore(
-      sampleConfig,
-      snapshots,
-      decisions,
-      evaluations,
-      false,
-      false,
-      0,
-    );
+    const score = calculateScore(sampleConfig, snapshots, evaluations);
 
     expect(score.finalScore).toBeGreaterThanOrEqual(0);
     expect(score.finalScore).toBeLessThanOrEqual(1000);

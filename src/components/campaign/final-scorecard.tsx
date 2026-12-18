@@ -17,14 +17,13 @@ interface FinalScorecardProps {
 }
 
 export function FinalScorecard({ scoreBreakdown, debrief, campaignId, scenarioSlug }: FinalScorecardProps) {
-  const { grade, finalScore, rawScore, difficultyMultiplier, profitability, acquisitionEfficiency, budgetStewardship, diagnosticDecisions, experimentDiscipline, learningDiscipline } = scoreBreakdown;
+  const { grade, finalScore, rawScore, difficultyMultiplier, profitability, acquisitionEfficiency, budgetStewardship, diagnosticDecisions, learningDiscipline } = scoreBreakdown;
 
   const components = [
     { title: 'Profitability (ROAS)', points: profitability.points, max: profitability.max, detail: profitability.detail },
     { title: 'Acquisition Efficiency (CPA)', points: acquisitionEfficiency.points, max: acquisitionEfficiency.max, detail: acquisitionEfficiency.detail },
     { title: 'Budget Stewardship', points: budgetStewardship.points, max: budgetStewardship.max, detail: budgetStewardship.detail },
     { title: 'Diagnostic Decisions', points: diagnosticDecisions.points, max: diagnosticDecisions.max, detail: diagnosticDecisions.detail },
-    { title: 'Experiment Discipline', points: experimentDiscipline.points, max: experimentDiscipline.max, detail: experimentDiscipline.detail },
     { title: 'Learning Discipline', points: learningDiscipline.points, max: learningDiscipline.max, detail: learningDiscipline.detail },
   ];
 

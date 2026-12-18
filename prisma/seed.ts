@@ -57,8 +57,6 @@ const SCENARIOS = [
         'ADJUST_BUDGET',
         'IMPROVE_LANDING_PAGE',
         'LAUNCH_OFFER',
-        'START_AB_TEST',
-        'APPLY_AB_TEST_WINNER',
         'PAUSE',
       ],
       selectedEventVariantId: 'default',
@@ -156,8 +154,6 @@ const SCENARIOS = [
         'ADJUST_BUDGET',
         'IMPROVE_LANDING_PAGE',
         'LAUNCH_OFFER',
-        'START_AB_TEST',
-        'APPLY_AB_TEST_WINNER',
         'PAUSE',
       ],
       selectedEventVariantId: 'default',
@@ -226,8 +222,6 @@ const SCENARIOS = [
         'ADJUST_BUDGET',
         'IMPROVE_LANDING_PAGE',
         'LAUNCH_OFFER',
-        'START_AB_TEST',
-        'APPLY_AB_TEST_WINNER',
         'PAUSE',
       ],
       selectedEventVariantId: 'default',
@@ -304,8 +298,6 @@ const SCENARIOS = [
         'ADJUST_BUDGET',
         'IMPROVE_LANDING_PAGE',
         'LAUNCH_OFFER',
-        'START_AB_TEST',
-        'APPLY_AB_TEST_WINNER',
         'PAUSE',
       ],
       selectedEventVariantId: 'default',
@@ -374,8 +366,6 @@ const SCENARIOS = [
         'ADJUST_BUDGET',
         'IMPROVE_LANDING_PAGE',
         'LAUNCH_OFFER',
-        'START_AB_TEST',
-        'APPLY_AB_TEST_WINNER',
         'PAUSE',
       ],
       selectedEventVariantId: 'default',
@@ -393,36 +383,74 @@ const SCENARIOS = [
   },
 ];
 
+/**
+ * Older versions of this seed created accounts with passwords printed in the
+ * pitch deck. If those accounts still use them, replace the password with a
+ * random one and remove admin rights. Their campaigns are kept.
+ */
+async function lockLegacyAccounts() {
+  const legacy = [
+    { email: 'admin@growthlab.dev', publishedPassword: 'admin123456' },
+    { email: 'demo@growthlab.dev', publishedPassword: 'demo123456' },
+  ];
+
+  for (const { email, publishedPassword } of legacy) {
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) continue;
+    if (!(await bcrypt.compare(publishedPassword, user.password))) continue;
+
+    const randomPassword = crypto.randomUUID() + crypto.randomUUID();
+    await prisma.user.update({
+      where: { email },
+      data: { password: await bcrypt.hash(randomPassword, 12), role: 'USER' },
+    });
+    console.log(`Locked legacy account with a published password: ${email}`);
+  }
+}
+
 async function main() {
   console.log('Seeding GrowthLab database...');
 
-  // 1. Create Default Admin User
-  const adminPassword = await bcrypt.hash('admin123456', 12);
-  const admin = await prisma.user.upsert({
-    where: { email: 'admin@growthlab.dev' },
-    update: {},
-    create: {
-      email: 'admin@growthlab.dev',
-      name: 'GrowthLab Admin',
-      password: adminPassword,
-      role: 'ADMIN',
-    },
-  });
-  console.log(`Created admin user: ${admin.email}`);
+  // 1. Lock legacy accounts whose passwords were published in older docs.
+  await lockLegacyAccounts();
 
-  // 2. Create Demo User
-  const userPassword = await bcrypt.hash('demo123456', 12);
-  const demoUser = await prisma.user.upsert({
-    where: { email: 'demo@growthlab.dev' },
-    update: {},
-    create: {
-      email: 'demo@growthlab.dev',
-      name: 'Demo Learner',
-      password: userPassword,
-      role: 'USER',
-    },
-  });
-  console.log(`Created demo user: ${demoUser.email}`);
+  // 2. Admin user: only from environment variables, never a hard-coded password.
+  const adminEmail = process.env.SEED_ADMIN_EMAIL;
+  const adminPasswordPlain = process.env.SEED_ADMIN_PASSWORD;
+  if (adminEmail && adminPasswordPlain) {
+    if (adminPasswordPlain.length < 12) {
+      throw new Error('SEED_ADMIN_PASSWORD must be at least 12 characters.');
+    }
+    const admin = await prisma.user.upsert({
+      where: { email: adminEmail },
+      update: { role: 'ADMIN' },
+      create: {
+        email: adminEmail,
+        name: 'Admin',
+        password: await bcrypt.hash(adminPasswordPlain, 12),
+        role: 'ADMIN',
+      },
+    });
+    console.log(`Admin user ready: ${admin.email}`);
+  } else {
+    console.log('No admin created (set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD to create one).');
+  }
+
+  // 3. Optional demo learner for local development only.
+  const demoPassword = process.env.SEED_DEMO_PASSWORD;
+  if (demoPassword && process.env.NODE_ENV !== 'production') {
+    const demoUser = await prisma.user.upsert({
+      where: { email: 'demo@growthlab.local' },
+      update: {},
+      create: {
+        email: 'demo@growthlab.local',
+        name: 'Demo Learner',
+        password: await bcrypt.hash(demoPassword, 12),
+        role: 'USER',
+      },
+    });
+    console.log(`Demo user ready: ${demoUser.email}`);
+  }
 
   // 3. Seed Scenarios & Version 1
   for (const item of SCENARIOS) {

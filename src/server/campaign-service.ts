@@ -1,24 +1,131 @@
+import type { Campaign, CampaignDay } from '@prisma/client';
 import { prisma } from './db';
-import { simulateDay } from '../domain/simulation/engine';
-import { calculateScore, evaluateDecision } from '../domain/simulation/scoring';
-import { generateDebrief, generateDaySummary } from '../domain/simulation/explanations';
+import { ServiceError, isUniqueConstraintError } from './http-errors';
+import { simulateDay, createDayZeroSnapshot } from '../domain/simulation/engine';
+import { calculateScore, evaluateAllDecisions } from '../domain/simulation/scoring';
+import { generateDebrief } from '../domain/simulation/explanations';
+import { validateDecision } from '../domain/simulation/decisions';
+import { activeEventsForDay } from '../domain/simulation/events';
+import { ALLOWED_FROM, STATUS_AFTER, canTransition } from '../domain/simulation/lifecycle';
+import { INDUSTRY_PRESETS, ALL_DECISION_TYPES } from '../domain/simulation/constants';
 import { generateSimulationSeed } from '../lib/utils';
-import { INDUSTRY_PRESETS, BUDGET_OPTIONS } from '../domain/simulation/constants';
+import { toCampaignSummary, toPublicConfig, type CampaignSummary } from './campaign-dto';
 import type {
   CampaignConfigSnapshot,
+  CampaignStatus,
   DaySnapshot,
   DecisionInput,
-  ActiveEvent,
-  EventOccurrence,
-  RuleEffectOutput,
-  DecisionEvaluation,
+  DecisionPayload,
+  DecisionType,
+  HiddenState,
   Industry,
   Difficulty,
+  RuleEffectOutput,
+  SimulationOutput,
 } from '../domain/simulation/types';
+import type { Prisma } from '@prisma/client';
 
-/**
- * Create a new campaign (FR-04).
- */
+// ─── Mapping helpers ─────────────────────────────────────────────────────────
+
+function parseConfig(campaign: Campaign): CampaignConfigSnapshot {
+  return JSON.parse(campaign.configSnapshot) as CampaignConfigSnapshot;
+}
+
+function toDaySnapshot(d: CampaignDay): DaySnapshot {
+  return {
+    dayNumber: d.dayNumber,
+    spend: d.spend,
+    impressions: d.impressions,
+    reach: d.reach,
+    clicks: d.clicks,
+    purchases: d.purchases,
+    revenue: d.revenue,
+    cpm: d.cpm,
+    ctrPercent: d.ctrPercent,
+    cpc: d.cpc,
+    conversionRatePercent: d.conversionRatePercent,
+    cpa: d.cpa,
+    roas: d.roas,
+    frequency: d.frequency,
+    hiddenState: JSON.parse(d.hiddenState) as HiddenState,
+  };
+}
+
+function toDecisionRecord(d: { dayNumber: number; type: string; payload: string }) {
+  return {
+    dayNumber: d.dayNumber,
+    type: d.type as DecisionType,
+    payload: JSON.parse(d.payload) as DecisionPayload,
+  };
+}
+
+/** Persist one simulated day: snapshot, rule effects and new events. */
+async function persistDay(
+  tx: Prisma.TransactionClient,
+  campaignId: string,
+  dayNumber: number,
+  output: SimulationOutput,
+) {
+  const s = output.snapshot;
+  const dayRecord = await tx.campaignDay.create({
+    data: {
+      campaignId,
+      dayNumber,
+      spend: s.spend,
+      impressions: s.impressions,
+      reach: s.reach,
+      clicks: s.clicks,
+      purchases: s.purchases,
+      revenue: s.revenue,
+      cpm: s.cpm,
+      ctrPercent: s.ctrPercent,
+      cpc: s.cpc,
+      conversionRatePercent: s.conversionRatePercent,
+      cpa: s.cpa,
+      roas: s.roas,
+      frequency: s.frequency,
+      hiddenState: JSON.stringify(s.hiddenState),
+    },
+  });
+
+  if (output.ruleEffects.length > 0) {
+    await tx.ruleEffect.createMany({
+      data: output.ruleEffects.map(effect => ({
+        campaignDayId: dayRecord.id,
+        code: effect.code,
+        category: effect.category,
+        magnitude: effect.magnitude,
+        explanation: effect.explanation,
+        metadata: JSON.stringify(effect.metadata),
+      })),
+    });
+  }
+
+  if (output.newEvents.length > 0) {
+    await tx.eventOccurrence.createMany({
+      data: output.newEvents.map(ev => ({
+        campaignId,
+        dayNumber,
+        eventKey: ev.eventKey,
+        triggerType: ev.triggerType,
+        visibleHeadline: ev.visibleHeadline,
+        stateDelta: JSON.stringify(ev.stateDelta),
+        durationDays: ev.durationDays,
+      })),
+    });
+  }
+}
+
+function invalidTransition(status: string, action: string): ServiceError {
+  return new ServiceError(
+    'INVALID_STATUS_TRANSITION',
+    409,
+    `Cannot ${action.toLowerCase()} a campaign that is ${status.toLowerCase()}.`,
+  );
+}
+
+// ─── Create (FR-04) ──────────────────────────────────────────────────────────
+
 export async function createCampaign(
   userId: string,
   params: {
@@ -32,7 +139,7 @@ export async function createCampaign(
     offerStrength?: 'WEAK' | 'STANDARD' | 'STRONG';
     difficulty?: Difficulty;
   },
-) {
+): Promise<CampaignSummary> {
   let scenarioVersionId: string | undefined;
   let configSnapshot: CampaignConfigSnapshot;
 
@@ -40,18 +147,23 @@ export async function createCampaign(
     const scenario = await prisma.scenario.findUnique({
       where: { slug: params.scenarioSlug },
       include: {
-        versions: { orderBy: { version: 'desc' }, take: 1 },
+        versions: {
+          where: { publishedAt: { not: null } },
+          orderBy: { version: 'desc' },
+          take: 1,
+        },
       },
     });
 
-    if (scenario && scenario.versions.length > 0) {
-      const v = scenario.versions[0];
-      scenarioVersionId = v.id;
-      configSnapshot = JSON.parse(v.config) as CampaignConfigSnapshot;
-      configSnapshot.scenarioTitle = v.title;
-    } else {
-      throw new Error('SCENARIO_NOT_FOUND');
+    if (!scenario || scenario.status !== 'PUBLISHED' || scenario.versions.length === 0) {
+      throw new ServiceError('SCENARIO_NOT_FOUND', 404, 'Scenario not found');
     }
+
+    const v = scenario.versions[0];
+    scenarioVersionId = v.id;
+    configSnapshot = JSON.parse(v.config) as CampaignConfigSnapshot;
+    configSnapshot.scenarioTitle = v.title;
+    configSnapshot.scenarioSlug = scenario.slug;
   } else {
     const preset = INDUSTRY_PRESETS[params.industry];
     const diff = params.difficulty || 'MEDIUM';
@@ -98,23 +210,14 @@ export async function createCampaign(
         dailyBudget: baselineDailyBudget,
         averageOrderValue: preset.averageOrderValue,
       },
-      allowedActions: [
-        'DO_NOTHING',
-        'REFRESH_CREATIVE',
-        'CHANGE_AUDIENCE',
-        'ADJUST_BUDGET',
-        'IMPROVE_LANDING_PAGE',
-        'LAUNCH_OFFER',
-        'START_AB_TEST',
-        'APPLY_AB_TEST_WINNER',
-        'PAUSE',
-      ],
+      allowedActions: [...ALL_DECISION_TYPES],
       selectedEventVariantId: 'default',
       eventDefinitions: [],
     };
   }
 
-  const simulationSeed = generateSimulationSeed();
+  // Drop actions this engine no longer supports (e.g. old A/B test entries in seeded configs).
+  configSnapshot.allowedActions = configSnapshot.allowedActions.filter(a => ALL_DECISION_TYPES.includes(a));
 
   const campaign = await prisma.campaign.create({
     data: {
@@ -124,53 +227,33 @@ export async function createCampaign(
       status: 'DRAFT',
       currentDay: 0,
       totalDays: configSnapshot.durationDays,
-      simulationSeed,
+      simulationSeed: generateSimulationSeed(),
       engineVersion: '1.0.0',
       configSnapshot: JSON.stringify(configSnapshot),
     },
   });
 
-  return campaign;
+  return toCampaignSummary(campaign);
 }
 
-/**
- * Launch campaign idempotently — generates Day 1 (FR-06).
- */
-export async function launchCampaign(campaignId: string) {
-  const campaign = await prisma.campaign.findUnique({
-    where: { id: campaignId },
-    include: { days: true },
-  });
+// ─── Launch (FR-06: Day 1 exactly once) ──────────────────────────────────────
 
+export async function launchCampaign(campaignId: string): Promise<CampaignSummary> {
+  const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
   if (!campaign) throw new Error('NOT_FOUND');
 
-  if (campaign.status === 'ACTIVE' && campaign.days.some((d: any) => d.dayNumber === 1)) {
-    return campaign;
+  // Already launched: launching again is a no-op (idempotent).
+  if (campaign.status !== 'DRAFT') {
+    if (campaign.currentDay >= 1 && (campaign.status === 'ACTIVE' || campaign.status === 'PAUSED')) {
+      return toCampaignSummary(campaign);
+    }
+    throw invalidTransition(campaign.status, 'launch');
   }
 
-  const config = JSON.parse(campaign.configSnapshot) as CampaignConfigSnapshot;
-
-  const day0Snapshot: DaySnapshot = {
-    dayNumber: 0,
-    spend: 0,
-    impressions: 0,
-    reach: 0,
-    clicks: 0,
-    purchases: 0,
-    revenue: 0,
-    cpm: 0,
-    ctrPercent: 0,
-    cpc: 0,
-    conversionRatePercent: 0,
-    cpa: null,
-    roas: 0,
-    frequency: 0,
-    hiddenState: { ...config.initialHiddenState },
-  };
-
+  const config = parseConfig(campaign);
   const output = simulateDay({
     config,
-    priorSnapshot: day0Snapshot,
+    priorSnapshot: createDayZeroSnapshot(config),
     decision: { type: 'DO_NOTHING', payload: { type: 'DO_NOTHING' } },
     activeEvents: [],
     currentDay: 1,
@@ -178,87 +261,44 @@ export async function launchCampaign(campaignId: string) {
     decisions: [],
   });
 
-  const updatedCampaign = await prisma.$transaction(async (tx: any) => {
-    const s = output.snapshot;
-
-    const dayRecord = await tx.campaignDay.create({
-      data: {
-        campaignId,
-        dayNumber: 1,
-        spend: s.spend,
-        impressions: s.impressions,
-        reach: s.reach,
-        clicks: s.clicks,
-        purchases: s.purchases,
-        revenue: s.revenue,
-        cpm: s.cpm,
-        ctrPercent: s.ctrPercent,
-        cpc: s.cpc,
-        conversionRatePercent: s.conversionRatePercent,
-        cpa: s.cpa,
-        roas: s.roas,
-        frequency: s.frequency,
-        hiddenState: JSON.stringify(s.hiddenState),
-      },
-    });
-
-    for (const effect of output.ruleEffects) {
-      await tx.ruleEffect.create({
-        data: {
-          campaignDayId: dayRecord.id,
-          code: effect.code,
-          category: effect.category,
-          magnitude: effect.magnitude,
-          explanation: effect.explanation,
-          metadata: JSON.stringify(effect.metadata),
-        },
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      // Claim the DRAFT -> ACTIVE transition first, so a concurrent launch cannot create a second Day 1.
+      const claimed = await tx.campaign.updateMany({
+        where: { id: campaignId, status: { in: [...ALLOWED_FROM.LAUNCH] } },
+        data: { status: STATUS_AFTER.LAUNCH, currentDay: 1, startedAt: new Date() },
       });
-    }
+      if (claimed.count === 0) throw new ServiceError('LAUNCH_CONFLICT', 409, 'Campaign was launched by another request.');
 
-    for (const ev of output.newEvents) {
-      await tx.eventOccurrence.create({
-        data: {
-          campaignId,
-          dayNumber: 1,
-          eventKey: ev.eventKey,
-          triggerType: ev.triggerType,
-          visibleHeadline: ev.visibleHeadline,
-          stateDelta: JSON.stringify(ev.stateDelta),
-          durationDays: ev.durationDays,
-        },
-      });
-    }
-
-    return tx.campaign.update({
-      where: { id: campaignId },
-      data: {
-        status: 'ACTIVE',
-        currentDay: 1,
-        startedAt: new Date(),
-      },
+      await persistDay(tx, campaignId, 1, output);
+      return tx.campaign.findUniqueOrThrow({ where: { id: campaignId } });
     });
-  });
-
-  return updatedCampaign;
+    return toCampaignSummary(updated);
+  } catch (error) {
+    if (error instanceof ServiceError || isUniqueConstraintError(error)) {
+      const current = await prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } });
+      if (current.currentDay >= 1) return toCampaignSummary(current);
+    }
+    throw error;
+  }
 }
 
-/**
- * Advance campaign by one day (FR-07).
- */
+// ─── Advance (FR-07: one decision and one next-day snapshot) ─────────────────
+
 export async function advanceCampaign(
   campaignId: string,
   expectedCurrentDay: number,
   decisionInput: DecisionInput,
   idempotencyKey: string,
-) {
-  const existingDecision = await prisma.decision.findUnique({
-    where: { idempotencyKey },
-  });
+): Promise<CampaignSummary> {
+  // Idempotent replay: the same key returns the current state of the same campaign.
+  const existingDecision = await prisma.decision.findUnique({ where: { idempotencyKey } });
   if (existingDecision) {
-    return prisma.campaign.findUnique({
-      where: { id: campaignId },
-      include: { days: { orderBy: { dayNumber: 'asc' } }, decisions: true, events: true },
-    });
+    if (existingDecision.campaignId !== campaignId) {
+      throw new ServiceError('IDEMPOTENCY_KEY_CONFLICT', 409, 'This idempotency key was already used for another campaign.');
+    }
+    const current = await prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } });
+    return toCampaignSummary(current);
   }
 
   const campaign = await prisma.campaign.findUnique({
@@ -267,61 +307,50 @@ export async function advanceCampaign(
       days: { orderBy: { dayNumber: 'asc' } },
       decisions: { orderBy: { dayNumber: 'asc' } },
       events: true,
-      experiments: { where: { status: 'RUNNING' } },
     },
   });
 
   if (!campaign) throw new Error('NOT_FOUND');
-  if (campaign.status !== 'ACTIVE') throw new Error('CAMPAIGN_NOT_ACTIVE');
+  if (!canTransition(campaign.status, 'ADVANCE')) throw invalidTransition(campaign.status, 'advance');
   if (campaign.currentDay !== expectedCurrentDay) {
-    throw new Error('DAY_MISMATCH');
+    throw new ServiceError('DAY_MISMATCH', 409, 'Day mismatch — campaign state has advanced');
+  }
+  if (campaign.currentDay >= campaign.totalDays) {
+    throw new ServiceError('CAMPAIGN_ALREADY_COMPLETED', 409, 'Campaign has already reached its final day.');
   }
 
-  const config = JSON.parse(campaign.configSnapshot) as CampaignConfigSnapshot;
-  const nextDayNumber = campaign.currentDay + 1;
-  if (nextDayNumber > campaign.totalDays + 1) {
-    throw new Error('CAMPAIGN_ALREADY_COMPLETED');
-  }
-
+  const config = parseConfig(campaign);
   const lastDayRecord = campaign.days[campaign.days.length - 1];
-  const priorSnapshot: DaySnapshot = {
-    dayNumber: lastDayRecord.dayNumber,
-    spend: lastDayRecord.spend,
-    impressions: lastDayRecord.impressions,
-    reach: lastDayRecord.reach,
-    clicks: lastDayRecord.clicks,
-    purchases: lastDayRecord.purchases,
-    revenue: lastDayRecord.revenue,
-    cpm: lastDayRecord.cpm,
-    ctrPercent: lastDayRecord.ctrPercent,
-    cpc: lastDayRecord.cpc,
-    conversionRatePercent: lastDayRecord.conversionRatePercent,
-    cpa: lastDayRecord.cpa,
-    roas: lastDayRecord.roas,
-    frequency: lastDayRecord.frequency,
-    hiddenState: JSON.parse(lastDayRecord.hiddenState),
-  };
+  if (!lastDayRecord) throw new ServiceError('NOT_LAUNCHED', 409, 'Campaign has not been launched.');
+  const priorSnapshot = toDaySnapshot(lastDayRecord);
+  const decisionHistory = campaign.decisions.map(toDecisionRecord);
 
-  const cumulativeSpend = campaign.days.reduce((sum: number, d: any) => sum + d.spend, 0);
+  // Server-side validation: never trust the client (cooldowns, caps, allowed actions).
+  const validation = validateDecision(
+    decisionInput,
+    campaign.currentDay,
+    campaign.totalDays,
+    priorSnapshot.hiddenState,
+    decisionHistory,
+    campaign.status as CampaignStatus,
+    config.allowedActions,
+  );
+  if (!validation.valid) {
+    throw new ServiceError('INVALID_DECISION', 422, validation.errors.join(' '), validation.errors);
+  }
 
-  const activeEvents: ActiveEvent[] = campaign.events
-    .filter((e: any) => e.dayNumber + e.durationDays > campaign.currentDay)
-    .map((e: any) => {
-      const def = config.eventDefinitions.find((d: any) => d.key === e.eventKey);
-      return {
-        key: e.eventKey,
-        stateDelta: JSON.parse(e.stateDelta),
-        stateMultipliers: def?.stateMultipliers,
-        daysRemaining: e.dayNumber + e.durationDays - campaign.currentDay,
-        purchaseCap: def?.purchaseCap,
-      };
-    });
-
-  const decisionHistory = campaign.decisions.map((d: any) => ({
-    dayNumber: d.dayNumber,
-    type: d.type as any,
-    payload: JSON.parse(d.payload),
-  }));
+  const nextDayNumber = campaign.currentDay + 1;
+  const cumulativeSpend = campaign.days.reduce((sum, d) => sum + d.spend, 0);
+  const activeEvents = activeEventsForDay(
+    campaign.events.map(e => ({
+      dayNumber: e.dayNumber,
+      eventKey: e.eventKey,
+      durationDays: e.durationDays,
+      stateDelta: JSON.parse(e.stateDelta) as Partial<Record<keyof HiddenState, number>>,
+    })),
+    config.eventDefinitions,
+    nextDayNumber,
+  );
 
   const output = simulateDay({
     config,
@@ -335,140 +364,79 @@ export async function advanceCampaign(
 
   const isFinalDay = nextDayNumber >= campaign.totalDays;
 
-  const result = await prisma.$transaction(async (tx: any) => {
-    await tx.decision.create({
-      data: {
-        campaignId,
-        dayNumber: campaign.currentDay,
-        type: decisionInput.type,
-        payload: JSON.stringify(decisionInput.payload),
-        idempotencyKey,
-      },
-    });
+  let finalScore: number | undefined;
+  let finalGrade: string | undefined;
+  if (isFinalDay) {
+    const allSnapshots = [...campaign.days.map(toDaySnapshot), output.snapshot];
+    const allDecisions = [...decisionHistory, { dayNumber: campaign.currentDay, type: decisionInput.type, payload: decisionInput.payload }];
+    const scoreResult = calculateScore(config, allSnapshots, evaluateAllDecisions(allDecisions, allSnapshots));
+    finalScore = scoreResult.finalScore;
+    finalGrade = scoreResult.grade;
+  }
 
-    const s = output.snapshot;
-    const dayRecord = await tx.campaignDay.create({
-      data: {
-        campaignId,
-        dayNumber: nextDayNumber,
-        spend: s.spend,
-        impressions: s.impressions,
-        reach: s.reach,
-        clicks: s.clicks,
-        purchases: s.purchases,
-        revenue: s.revenue,
-        cpm: s.cpm,
-        ctrPercent: s.ctrPercent,
-        cpc: s.cpc,
-        conversionRatePercent: s.conversionRatePercent,
-        cpa: s.cpa,
-        roas: s.roas,
-        frequency: s.frequency,
-        hiddenState: JSON.stringify(s.hiddenState),
-      },
-    });
-
-    for (const effect of output.ruleEffects) {
-      await tx.ruleEffect.create({
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      // Optimistic lock: only one advance can move the campaign from this exact day.
+      const claimed = await tx.campaign.updateMany({
+        where: { id: campaignId, status: 'ACTIVE', currentDay: expectedCurrentDay },
         data: {
-          campaignDayId: dayRecord.id,
-          code: effect.code,
-          category: effect.category,
-          magnitude: effect.magnitude,
-          explanation: effect.explanation,
-          metadata: JSON.stringify(effect.metadata),
+          currentDay: nextDayNumber,
+          status: isFinalDay ? 'COMPLETED' : 'ACTIVE',
+          completedAt: isFinalDay ? new Date() : undefined,
+          finalScore: isFinalDay ? finalScore : undefined,
+          finalGrade: isFinalDay ? finalGrade : undefined,
         },
       });
-    }
+      if (claimed.count === 0) throw new ServiceError('DAY_MISMATCH', 409, 'Day mismatch — campaign state has advanced');
 
-    for (const ev of output.newEvents) {
-      await tx.eventOccurrence.create({
+      await tx.decision.create({
         data: {
           campaignId,
-          dayNumber: nextDayNumber,
-          eventKey: ev.eventKey,
-          triggerType: ev.triggerType,
-          visibleHeadline: ev.visibleHeadline,
-          stateDelta: JSON.stringify(ev.stateDelta),
-          durationDays: ev.durationDays,
+          dayNumber: campaign.currentDay,
+          type: decisionInput.type,
+          payload: JSON.stringify(decisionInput.payload),
+          idempotencyKey,
         },
       });
-    }
 
-    let finalScore: number | undefined;
-    let finalGrade: string | undefined;
-
-    if (isFinalDay) {
-      const allDays = await tx.campaignDay.findMany({
-        where: { campaignId },
-        orderBy: { dayNumber: 'asc' },
-      });
-
-      const daySnapshots: DaySnapshot[] = allDays.map((d: any) => ({
-        dayNumber: d.dayNumber,
-        spend: d.spend,
-        impressions: d.impressions,
-        reach: d.reach,
-        clicks: d.clicks,
-        purchases: d.purchases,
-        revenue: d.revenue,
-        cpm: d.cpm,
-        ctrPercent: d.ctrPercent,
-        cpc: d.cpc,
-        conversionRatePercent: d.conversionRatePercent,
-        cpa: d.cpa,
-        roas: d.roas,
-        frequency: d.frequency,
-        hiddenState: JSON.parse(d.hiddenState),
-      }));
-
-      const allDecisions = [...decisionHistory, { dayNumber: campaign.currentDay, type: decisionInput.type, payload: decisionInput.payload }];
-      const evaluations = allDecisions.map((d: any, idx: number) =>
-        evaluateDecision(
-          { type: d.type as any, payload: d.payload as any },
-          d.dayNumber,
-          daySnapshots[idx],
-          daySnapshots[Math.min(idx + 3, daySnapshots.length - 1)],
-          daySnapshots[idx].hiddenState.learningDays,
-        ),
-      );
-
-      const scoreResult = calculateScore(
-        config,
-        daySnapshots,
-        allDecisions.map((d: any) => ({ type: d.type as any, payload: d.payload as any })),
-        evaluations,
-        false,
-        false,
-        0,
-      );
-
-      finalScore = scoreResult.finalScore;
-      finalGrade = scoreResult.grade;
-    }
-
-    return tx.campaign.update({
-      where: { id: campaignId },
-      data: {
-        currentDay: nextDayNumber,
-        status: isFinalDay ? 'COMPLETED' : 'ACTIVE',
-        completedAt: isFinalDay ? new Date() : undefined,
-        finalScore: isFinalDay ? finalScore : undefined,
-        finalGrade: isFinalDay ? finalGrade : undefined,
-      },
-      include: {
-        days: { orderBy: { dayNumber: 'asc' } },
-        decisions: { orderBy: { dayNumber: 'asc' } },
-        events: true,
-      },
+      await persistDay(tx, campaignId, nextDayNumber, output);
+      return tx.campaign.findUniqueOrThrow({ where: { id: campaignId } });
     });
-  });
-
-  return result;
+    return toCampaignSummary(updated);
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      throw new ServiceError('DAY_MISMATCH', 409, 'Day mismatch — campaign state has advanced');
+    }
+    throw error;
+  }
 }
 
+// ─── Pause / resume / abandon ────────────────────────────────────────────────
+
+async function transition(
+  campaignId: string,
+  action: 'PAUSE' | 'RESUME' | 'ABANDON',
+): Promise<CampaignSummary> {
+  const result = await prisma.campaign.updateMany({
+    where: { id: campaignId, status: { in: [...ALLOWED_FROM[action]] } },
+    data: { status: STATUS_AFTER[action] },
+  });
+
+  const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
+  if (!campaign) throw new Error('NOT_FOUND');
+  if (result.count === 0) throw invalidTransition(campaign.status, action);
+  return toCampaignSummary(campaign);
+}
+
+export const pauseCampaign = (campaignId: string) => transition(campaignId, 'PAUSE');
+export const resumeCampaign = (campaignId: string) => transition(campaignId, 'RESUME');
+export const abandonCampaign = (campaignId: string) => transition(campaignId, 'ABANDON');
+
+// ─── Read models ─────────────────────────────────────────────────────────────
+
 /**
- * Get campaign state and history for command centre view.
+ * Campaign state for the command centre. Contains only what the learner may
+ * see while playing: no hidden state, base metrics or upcoming events.
  */
 export async function getCampaignState(campaignId: string) {
   const campaign = await prisma.campaign.findUnique({
@@ -480,27 +448,15 @@ export async function getCampaignState(campaignId: string) {
       },
       decisions: { orderBy: { dayNumber: 'asc' } },
       events: { orderBy: { dayNumber: 'asc' } },
-      experiments: { include: { dayResults: true } },
     },
   });
 
   if (!campaign) return null;
 
-  const config = JSON.parse(campaign.configSnapshot) as CampaignConfigSnapshot;
-
   return {
-    campaign: {
-      id: campaign.id,
-      title: campaign.title,
-      status: campaign.status,
-      currentDay: campaign.currentDay,
-      totalDays: campaign.totalDays,
-      finalScore: campaign.finalScore,
-      finalGrade: campaign.finalGrade,
-      createdAt: campaign.createdAt,
-    },
-    config,
-    days: campaign.days.map((d: any) => ({
+    campaign: toCampaignSummary(campaign),
+    config: toPublicConfig(parseConfig(campaign)),
+    days: campaign.days.map(d => ({
       dayNumber: d.dayNumber,
       spend: d.spend,
       impressions: d.impressions,
@@ -515,19 +471,19 @@ export async function getCampaignState(campaignId: string) {
       cpa: d.cpa,
       roas: d.roas,
       frequency: d.frequency,
-      ruleEffects: d.ruleEffects.map((e: any) => ({
+      ruleEffects: d.ruleEffects.map(e => ({
         code: e.code,
         category: e.category,
         explanation: e.explanation,
       })),
     })),
-    decisions: campaign.decisions.map((d: any) => ({
+    decisions: campaign.decisions.map(d => ({
       dayNumber: d.dayNumber,
       type: d.type,
-      payload: JSON.parse(d.payload),
+      payload: JSON.parse(d.payload) as DecisionPayload,
       createdAt: d.createdAt,
     })),
-    events: campaign.events.map((e: any) => ({
+    events: campaign.events.map(e => ({
       dayNumber: e.dayNumber,
       eventKey: e.eventKey,
       visibleHeadline: e.visibleHeadline,
@@ -536,7 +492,8 @@ export async function getCampaignState(campaignId: string) {
 }
 
 /**
- * Get completed campaign report with structured debrief (PRD §8).
+ * Completed campaign report with structured debrief (PRD §8). Hidden factors
+ * are revealed here, after the campaign has finished.
  */
 export async function getCampaignReport(campaignId: string) {
   const campaign = await prisma.campaign.findUnique({
@@ -555,57 +512,18 @@ export async function getCampaignReport(campaignId: string) {
     return null;
   }
 
-  const config = JSON.parse(campaign.configSnapshot) as CampaignConfigSnapshot;
+  const config = parseConfig(campaign);
+  const daySnapshots = campaign.days.map(toDaySnapshot);
+  const decisions = campaign.decisions.map(toDecisionRecord);
+  const evaluations = evaluateAllDecisions(decisions, daySnapshots);
+  const scoreBreakdown = calculateScore(config, daySnapshots, evaluations);
 
-  const daySnapshots: DaySnapshot[] = campaign.days.map((d: any) => ({
-    dayNumber: d.dayNumber,
-    spend: d.spend,
-    impressions: d.impressions,
-    reach: d.reach,
-    clicks: d.clicks,
-    purchases: d.purchases,
-    revenue: d.revenue,
-    cpm: d.cpm,
-    ctrPercent: d.ctrPercent,
-    cpc: d.cpc,
-    conversionRatePercent: d.conversionRatePercent,
-    cpa: d.cpa,
-    roas: d.roas,
-    frequency: d.frequency,
-    hiddenState: JSON.parse(d.hiddenState),
-  }));
-
-  const decisionInputs: DecisionInput[] = campaign.decisions.map((d: any) => ({
-    type: d.type as any,
-    payload: JSON.parse(d.payload),
-  }));
-
-  const evaluations: DecisionEvaluation[] = decisionInputs.map((d: any, idx: number) =>
-    evaluateDecision(
-      d,
-      idx + 1,
-      daySnapshots[idx],
-      daySnapshots[Math.min(idx + 3, daySnapshots.length - 1)],
-      daySnapshots[idx].hiddenState.learningDays,
-    ),
-  );
-
-  const scoreBreakdown = calculateScore(
-    config,
-    daySnapshots,
-    decisionInputs,
-    evaluations,
-    false,
-    false,
-    0,
-  );
-
-  const allEffects: RuleEffectOutput[][] = campaign.days.map((d: any) =>
-    d.ruleEffects.map((e: any) => ({
+  const allEffects: RuleEffectOutput[][] = campaign.days.map(d =>
+    d.ruleEffects.map(e => ({
       code: e.code,
-      category: e.category as any,
+      category: e.category as RuleEffectOutput['category'],
       explanation: e.explanation,
-      metadata: JSON.parse(e.metadata),
+      metadata: JSON.parse(e.metadata) as Record<string, unknown>,
     })),
   );
 
@@ -665,9 +583,11 @@ export async function generateCampaignCsv(campaignId: string): Promise<string> {
     'Visible Events',
   ];
 
-  const rows = state.days.map((day: any) => {
-    const decision = state.decisions.find((d: any) => d.dayNumber === day.dayNumber - 1);
-    const dayEvents = state.events.filter((e: any) => e.dayNumber === day.dayNumber);
+  const csvCell = (value: string) => (/[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+
+  const rows = state.days.map(day => {
+    const decision = state.decisions.find(d => d.dayNumber === day.dayNumber - 1);
+    const dayEvents = state.events.filter(e => e.dayNumber === day.dayNumber);
 
     return [
       day.dayNumber,
@@ -684,8 +604,8 @@ export async function generateCampaignCsv(campaignId: string): Promise<string> {
       day.cpa !== null ? day.cpa.toFixed(2) : 'N/A',
       day.roas.toFixed(2),
       day.frequency.toFixed(2),
-      decision ? `${decision.type}` : 'DO_NOTHING',
-      dayEvents.map((e: any) => e.visibleHeadline).join('; ') || 'None',
+      decision ? decision.type : 'DO_NOTHING',
+      csvCell(dayEvents.map(e => e.visibleHeadline).join('; ') || 'None'),
     ].join(',');
   });
 

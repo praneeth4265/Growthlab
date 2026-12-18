@@ -65,5 +65,6 @@ export const authOptions: NextAuthOptions = {
     signIn: '/sign-in',
     newUser: '/sign-up',
   },
-  secret: process.env.NEXTAUTH_SECRET || 'dev-secret-change-in-production',
+  // No fallback: next-auth refuses to run in production without a secret.
+  secret: process.env.NEXTAUTH_SECRET,
 };

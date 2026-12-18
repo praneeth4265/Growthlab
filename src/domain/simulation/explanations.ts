@@ -251,10 +251,6 @@ function generateRecommendations(
     recommendations.push('Multiple decisions were harmful. Before making changes, diagnose whether the issue is traffic (CTR/CPC), conversion (CVR/CPA), or auction cost (CPM).');
   }
 
-  if (!evaluations.some(e => e.type === 'START_AB_TEST')) {
-    recommendations.push('Try running an A/B test to compare creative variations — it builds evidence before committing to changes.');
-  }
-
   if (lastSnapshot.hiddenState.creativeFatigue > 50) {
     recommendations.push('Creative fatigue built up significantly. Refresh creative when frequency rises above the threshold for your difficulty level.');
   }

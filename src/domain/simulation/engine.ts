@@ -9,6 +9,7 @@ import type {
   HiddenState,
   RuleEffectOutput,
   CampaignConfigSnapshot,
+  ActiveEvent,
 } from './types';
 import { DIFFICULTY_SETTINGS, CLAMPS } from './constants';
 import {
@@ -37,12 +38,12 @@ import {
   validateKpiInvariants,
 } from './metrics';
 import { applyDecision } from './decisions';
-import { resolveEvents } from './events';
+import { resolveEvents, applyEventModifiers } from './events';
 
 /**
  * Execute one simulation day.
  * PRD §12 daily execution order:
- * 1. Validate status/action
+ * 1. Validate status/action (server side, before calling the engine)
  * 2. Apply prior-day decision
  * 3. Resolve events
  * 4. If paused: persist zero delivery and stop
@@ -54,6 +55,11 @@ import { resolveEvents } from './events';
  * 10. Calculate CVR/purchases/revenue/CPA/ROAS
  * 11. Build rule-effect ledger
  * 12. Return results for persistence
+ *
+ * State model: `state` is the BASE hidden state that is persisted day to day.
+ * Event effects are never written into it. Metric inputs are read from the
+ * EFFECTIVE state (base + active event modifiers), so an event's effect ends
+ * when the event expires.
  */
 export function simulateDay(input: SimulationInput): SimulationOutput {
   const { config, priorSnapshot, decision, activeEvents, currentDay, cumulativeSpend } = input;
@@ -61,7 +67,7 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
 
   // ── Step 2: Apply prior-day decision ──────────────────────────────────────
   const decisionResult = applyDecision(decision, priorSnapshot.hiddenState, config.baselineDailyBudget);
-  let state = { ...decisionResult.hiddenState };
+  const state: HiddenState = { ...decisionResult.hiddenState };
 
   for (const effect of decisionResult.effects) {
     ruleEffects.push({
@@ -72,7 +78,7 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     });
   }
 
-  // ── Step 3: Resolve events ────────────────────────────────────────────────
+  // ── Step 3: Resolve events (never modifies base state) ────────────────────
   const eventResult = resolveEvents(
     config.eventDefinitions,
     activeEvents,
@@ -81,15 +87,16 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     priorSnapshot,
     input.decisions,
   );
-  state = { ...eventResult.stateAfterEvents };
   ruleEffects.push(...eventResult.ruleEffects);
+  const activeToday = eventResult.activeToday;
 
   // ── Step 4: If paused, zero delivery ──────────────────────────────────────
   if (decision.type === 'PAUSE') {
-    const zeroSnapshot = createZeroDaySnapshot(currentDay, state);
     return {
-      snapshot: zeroSnapshot,
+      snapshot: createZeroDaySnapshot(currentDay, state),
+      effectiveState: applyEventModifiers(state, activeToday),
       newEvents: eventResult.newEvents,
+      nextActiveEvents: eventResult.nextActiveEvents,
       ruleEffects,
       campaignCompleted: currentDay >= config.durationDays,
     };
@@ -119,7 +126,7 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
 
   // Offer expiry
   if (state.activeOffer) {
-    state.activeOffer.daysRemaining -= 1;
+    state.activeOffer = { ...state.activeOffer, daysRemaining: state.activeOffer.daysRemaining - 1 };
     if (state.activeOffer.daysRemaining <= 0) {
       // Restore AOV, reduce offer strength
       state.averageOrderValue = state.activeOffer.originalAOV;
@@ -135,9 +142,10 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
   }
 
   // ── Step 6: Calculate CPM (PRD §14.A) ─────────────────────────────────────
-  const competitionMultiplier = calcCompetitionMultiplier(state.competitionPressure);
-  const seasonalityCpmMultiplier = calcSeasonalityCpmMultiplier(state.seasonalityIndex);
-  const learningCpmMultiplier = calcLearningCpmMultiplier(state.learningDays);
+  const cpmInputs = applyEventModifiers(state, activeToday);
+  const competitionMultiplier = calcCompetitionMultiplier(cpmInputs.competitionPressure);
+  const seasonalityCpmMultiplier = calcSeasonalityCpmMultiplier(cpmInputs.seasonalityIndex);
+  const learningCpmMultiplier = calcLearningCpmMultiplier(cpmInputs.learningDays);
   const budgetPressureMultiplier = calcBudgetPressureMultiplier(state.dailyBudget, config.baselineDailyBudget);
 
   const cpm = config.baseMetrics.baseCpm
@@ -167,10 +175,7 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     state.dailyBudget,
     Math.ceil((remainingBudget / remainingActiveDays) * 1.15),
   );
-  const dailySpend = Math.min(plannedSpend, remainingBudget);
-
-  // A/B test splits spend equally
-  const effectiveSpend = input.activeExperiment ? dailySpend / 2 : dailySpend;
+  const dailySpend = Math.max(Math.min(plannedSpend, remainingBudget), 0);
 
   const impressions = cpm > 0 ? Math.floor((dailySpend / cpm) * 1000) : 0;
 
@@ -200,7 +205,7 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     ? state.cumulativeImpressions / state.cumulativeReach
     : 0;
 
-  // Fatigue update (PRD §14.B)
+  // Fatigue update (PRD §14.B) — on the base state
   const fatigueGrowth = calcFatigueGrowth(frequency, fatigueThreshold, state.creativeAgeDays, audienceSaturation);
   const fatigueRecovery = calcFatigueRecovery(decision.type === 'REFRESH_CREATIVE');
   state.creativeFatigue = clamp(
@@ -219,14 +224,17 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     });
   }
 
+  // Effective state for engagement and conversion (includes the updated fatigue)
+  const effective = applyEventModifiers(state, activeToday);
+
   // ── Step 9: Calculate CTR/clicks (PRD §14.C) ─────────────────────────────
-  const creativeMultiplier = calcCreativeMultiplier(state.creativeQuality);
-  const audienceClickMultiplier = calcAudienceClickMultiplier(state.audienceFit);
-  const offerClickMultiplier = calcOfferClickMultiplier(state.offerStrength);
-  const brandClickMultiplier = calcBrandClickMultiplier(state.brandAwareness);
-  const fatigueCtrMultiplier = calcFatigueCtrMultiplier(state.creativeFatigue);
-  const learningCtrMultiplier = calcLearningCtrMultiplier(state.learningDays);
-  const seasonalityCtrMultiplier = calcSeasonalityCtrMultiplier(state.seasonalityIndex);
+  const creativeMultiplier = calcCreativeMultiplier(effective.creativeQuality);
+  const audienceClickMultiplier = calcAudienceClickMultiplier(effective.audienceFit);
+  const offerClickMultiplier = calcOfferClickMultiplier(effective.offerStrength);
+  const brandClickMultiplier = calcBrandClickMultiplier(effective.brandAwareness);
+  const fatigueCtrMultiplier = calcFatigueCtrMultiplier(effective.creativeFatigue);
+  const learningCtrMultiplier = calcLearningCtrMultiplier(effective.learningDays);
+  const seasonalityCtrMultiplier = calcSeasonalityCtrMultiplier(effective.seasonalityIndex);
 
   const ctrPercent = clamp(
     config.baseMetrics.baseCtrPercent
@@ -245,13 +253,13 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
   const cpc = clicks > 0 ? dailySpend / clicks : 0;
 
   // ── Step 10: Calculate CVR/purchases/revenue/CPA/ROAS (PRD §14.D) ────────
-  const landingMultiplier = calcLandingMultiplier(state.landingPageQuality);
-  const audienceConversionMultiplier = calcAudienceConversionMultiplier(state.audienceFit);
-  const offerConversionMultiplier = calcOfferConversionMultiplier(state.offerStrength);
-  const brandConversionMultiplier = calcBrandConversionMultiplier(state.brandAwareness);
-  const seasonalityConversionMultiplier = calcSeasonalityConversionMultiplier(state.seasonalityIndex);
-  const learningConversionMultiplier = calcLearningConversionMultiplier(state.learningDays);
-  const creativeQualifiedClickMultiplier = calcCreativeQualifiedClickMultiplier(state.creativeQuality);
+  const landingMultiplier = calcLandingMultiplier(effective.landingPageQuality);
+  const audienceConversionMultiplier = calcAudienceConversionMultiplier(effective.audienceFit);
+  const offerConversionMultiplier = calcOfferConversionMultiplier(effective.offerStrength);
+  const brandConversionMultiplier = calcBrandConversionMultiplier(effective.brandAwareness);
+  const seasonalityConversionMultiplier = calcSeasonalityConversionMultiplier(effective.seasonalityIndex);
+  const learningConversionMultiplier = calcLearningConversionMultiplier(effective.learningDays);
+  const creativeQualifiedClickMultiplier = calcCreativeQualifiedClickMultiplier(effective.creativeQuality);
 
   const conversionRatePercent = clamp(
     config.baseMetrics.baseConversionRatePercent
@@ -268,15 +276,15 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
 
   let purchases = Math.floor(clicks * conversionRatePercent / 100);
 
-  // Apply purchase cap from active events
-  const purchaseCap = eventResult.updatedActiveEvents
+  // Apply purchase cap from events active today
+  const purchaseCap = activeToday
     .filter(ae => ae.purchaseCap !== undefined)
     .reduce((min, ae) => Math.min(min, ae.purchaseCap!), Infinity);
   if (isFinite(purchaseCap)) {
     purchases = Math.min(purchases, purchaseCap);
   }
 
-  const revenue = purchases * state.averageOrderValue;
+  const revenue = purchases * effective.averageOrderValue;
   const cpa = purchases > 0 ? dailySpend / purchases : null;
   const roas = dailySpend > 0 ? revenue / dailySpend : 0;
 
@@ -285,7 +293,12 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     dailySpend, impressions, state.cumulativeReach, clicks, purchases, state.audienceSize,
   );
   if (!validation.valid) {
-    console.error('KPI invariant violations:', validation.violations);
+    ruleEffects.push({
+      code: 'KPI_INVARIANT_VIOLATION',
+      category: 'DELIVERY',
+      explanation: `KPI invariant violated: ${validation.violations.join('; ')}`,
+      metadata: { violations: validation.violations },
+    });
   }
 
   // ── Build snapshot ────────────────────────────────────────────────────────
@@ -307,13 +320,13 @@ export function simulateDay(input: SimulationInput): SimulationOutput {
     hiddenState: state,
   };
 
-  const campaignCompleted = currentDay >= config.durationDays;
-
   return {
     snapshot,
+    effectiveState: effective,
     newEvents: eventResult.newEvents,
+    nextActiveEvents: eventResult.nextActiveEvents,
     ruleEffects,
-    campaignCompleted,
+    campaignCompleted: currentDay >= config.durationDays,
   };
 }
 
@@ -343,16 +356,10 @@ function createZeroDaySnapshot(dayNumber: number, hiddenState: HiddenState): Day
 }
 
 /**
- * Run a complete no-decision dry run of a campaign for validation.
- * Returns all day snapshots.
+ * Create the Day 0 snapshot (configuration only, no delivery).
  */
-export function dryRun(config: CampaignConfigSnapshot): DaySnapshot[] {
-  const snapshots: DaySnapshot[] = [];
-  let activeEvents: import('./types').ActiveEvent[] = [];
-  let cumulativeSpend = 0;
-
-  // Create initial Day 0 snapshot
-  const day0: DaySnapshot = {
+export function createDayZeroSnapshot(config: CampaignConfigSnapshot): DaySnapshot {
+  return {
     dayNumber: 0,
     spend: 0,
     impressions: 0,
@@ -369,8 +376,17 @@ export function dryRun(config: CampaignConfigSnapshot): DaySnapshot[] {
     frequency: 0,
     hiddenState: { ...config.initialHiddenState },
   };
+}
 
-  let priorSnapshot = day0;
+/**
+ * Run a complete no-decision dry run of a campaign for validation.
+ * Uses the same event carry-over as live play. Returns all day snapshots.
+ */
+export function dryRun(config: CampaignConfigSnapshot): DaySnapshot[] {
+  const snapshots: DaySnapshot[] = [];
+  let activeEvents: ActiveEvent[] = [];
+  let cumulativeSpend = 0;
+  let priorSnapshot = createDayZeroSnapshot(config);
 
   for (let day = 1; day <= config.durationDays; day++) {
     const result = simulateDay({
@@ -386,17 +402,7 @@ export function dryRun(config: CampaignConfigSnapshot): DaySnapshot[] {
     snapshots.push(result.snapshot);
     priorSnapshot = result.snapshot;
     cumulativeSpend += result.snapshot.spend;
-
-    // Update active events based on what the engine resolved
-    const eventResult = resolveEvents(
-      config.eventDefinitions,
-      activeEvents,
-      day,
-      result.snapshot.hiddenState,
-      priorSnapshot,
-      [],
-    );
-    activeEvents = eventResult.updatedActiveEvents;
+    activeEvents = result.nextActiveEvents;
   }
 
   return snapshots;

@@ -49,4 +49,6 @@ npm run db:push
 npm run db:seed
 ```
 
+The seed creates the scenarios only. It creates an admin account only when `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (12+ characters) are set in the terminal running it. Never commit those values. It also locks the old `admin@growthlab.dev` and `demo@growthlab.dev` accounts if they still use the passwords published in earlier docs. For a local demo learner, set `SEED_DEMO_PASSWORD`; that account is never created when `NODE_ENV=production`.
+
 Do not set `DATABASE_URL=file:./dev.db` in Vercel.

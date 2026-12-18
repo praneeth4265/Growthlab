@@ -1,5 +1,10 @@
 // ─── Event Engine ────────────────────────────────────────────────────────────
-// PRD §17 — Events modify inputs, never KPI outputs directly
+// PRD §17 — Events modify inputs, never KPI outputs directly.
+//
+// Events never mutate the persisted (base) hidden state. Each day the engine
+// computes an *effective* state = base state + the modifiers of every event
+// active that day. When an event expires its modifiers simply stop being
+// applied, so its effect reverses automatically.
 
 import type {
   EventDefinition,
@@ -11,9 +16,39 @@ import type {
 } from './types';
 import { clamp } from './metrics';
 
+/** Hidden variables that live on a 0..100 scale. */
+const SCORE_VARS: ReadonlyArray<keyof HiddenState> = [
+  'creativeQuality',
+  'creativeFatigue',
+  'audienceFit',
+  'competitionPressure',
+  'landingPageQuality',
+  'offerStrength',
+  'brandAwareness',
+];
+
+/** Allowed range of the seasonality index (100 = normal). */
+const SEASONALITY_MIN = 70;
+const SEASONALITY_MAX = 140;
+
+export interface EventResolution {
+  /** Events that triggered on `currentDay`. */
+  newEvents: EventOccurrence[];
+  /** Every event whose modifiers apply on `currentDay` (carried over + new). */
+  activeToday: ActiveEvent[];
+  /** Events still active on the following day, with `daysRemaining` decremented. */
+  nextActiveEvents: ActiveEvent[];
+  ruleEffects: RuleEffectOutput[];
+}
+
 /**
  * Resolve events for a given day.
- * Returns newly triggered events, updated active events, and rule effects.
+ *
+ * `activeEvents` are events that triggered on earlier days and still apply on
+ * `currentDay` (`daysRemaining` counts today). An event with `durationDays = D`
+ * that triggers on day N applies on days N..N+D-1.
+ *
+ * Pure: does not modify `hiddenState`.
  */
 export function resolveEvents(
   eventDefinitions: EventDefinition[],
@@ -22,20 +57,15 @@ export function resolveEvents(
   hiddenState: HiddenState,
   priorSnapshot: DaySnapshot | null,
   decisions: Array<{ dayNumber: number; type: string }>,
-): {
-  newEvents: EventOccurrence[];
-  updatedActiveEvents: ActiveEvent[];
-  ruleEffects: RuleEffectOutput[];
-  stateAfterEvents: HiddenState;
-} {
+): EventResolution {
   const newEvents: EventOccurrence[] = [];
   const ruleEffects: RuleEffectOutput[] = [];
-  const state = { ...hiddenState };
+  const carried = activeEvents.filter(ae => ae.daysRemaining > 0);
 
   // 1. Check for newly triggered events
   for (const def of eventDefinitions) {
     // Skip if already active
-    if (activeEvents.some(ae => ae.key === def.key)) continue;
+    if (carried.some(ae => ae.key === def.key)) continue;
 
     let shouldTrigger = false;
 
@@ -65,9 +95,9 @@ export function resolveEvents(
     }
   }
 
-  // 2. Combine existing active events with new ones
-  const allActive: ActiveEvent[] = [
-    ...activeEvents.map(ae => ({ ...ae })),
+  // 2. Everything that applies today
+  const activeToday: ActiveEvent[] = [
+    ...carried.map(ae => ({ ...ae })),
     ...newEvents.map(ne => {
       const def = eventDefinitions.find(d => d.key === ne.eventKey)!;
       return {
@@ -80,56 +110,80 @@ export function resolveEvents(
     }),
   ];
 
-  // 3. Apply active event effects to hidden state
-  for (const event of allActive) {
-    applyEventDelta(state, event);
-  }
-
-  // 4. Decrement durations and remove expired events
-  const updatedActiveEvents = allActive
-    .map(ae => ({
-      ...ae,
-      daysRemaining: ae.daysRemaining - 1,
-    }))
+  // 3. What carries over to tomorrow
+  const nextActiveEvents = activeToday
+    .map(ae => ({ ...ae, daysRemaining: ae.daysRemaining - 1 }))
     .filter(ae => ae.daysRemaining > 0);
 
-  return {
-    newEvents,
-    updatedActiveEvents,
-    ruleEffects,
-    stateAfterEvents: state,
-  };
+  return { newEvents, activeToday, nextActiveEvents, ruleEffects };
 }
 
 /**
- * Apply an event's state delta to hidden state.
+ * Compute the effective hidden state for a day: base state plus the deltas,
+ * then the multipliers, of every active event. Clamped once at the end.
+ * Pure: returns a new object and never modifies `base`.
  */
-function applyEventDelta(state: HiddenState, event: ActiveEvent): void {
-  for (const [key, delta] of Object.entries(event.stateDelta)) {
-    const k = key as keyof HiddenState;
-    if (typeof state[k] === 'number' && typeof delta === 'number') {
-      (state[k] as number) = (state[k] as number) + delta;
+export function applyEventModifiers(base: HiddenState, events: ActiveEvent[]): HiddenState {
+  const effective: HiddenState = { ...base };
+  if (base.activeOffer) effective.activeOffer = { ...base.activeOffer };
 
-      // Clamp score variables to 0..100
-      const scoreVars: (keyof HiddenState)[] = [
-        'creativeQuality', 'creativeFatigue', 'audienceFit',
-        'competitionPressure', 'landingPageQuality', 'offerStrength', 'brandAwareness',
-      ];
-      if (scoreVars.includes(k)) {
-        (state[k] as number) = clamp(state[k] as number, 0, 100);
+  for (const event of events) {
+    for (const [key, delta] of Object.entries(event.stateDelta)) {
+      const k = key as keyof HiddenState;
+      if (typeof effective[k] === 'number' && typeof delta === 'number') {
+        (effective[k] as number) = (effective[k] as number) + delta;
       }
     }
   }
 
-  // Apply multipliers
-  if (event.stateMultipliers) {
+  for (const event of events) {
+    if (!event.stateMultipliers) continue;
     for (const [key, multiplier] of Object.entries(event.stateMultipliers)) {
       const k = key as keyof HiddenState;
-      if (typeof state[k] === 'number' && typeof multiplier === 'number') {
-        (state[k] as number) = (state[k] as number) * multiplier;
+      if (typeof effective[k] === 'number' && typeof multiplier === 'number') {
+        (effective[k] as number) = (effective[k] as number) * multiplier;
       }
     }
   }
+
+  for (const k of SCORE_VARS) {
+    (effective[k] as number) = clamp(effective[k] as number, 0, 100);
+  }
+  effective.seasonalityIndex = clamp(effective.seasonalityIndex, SEASONALITY_MIN, SEASONALITY_MAX);
+  effective.audienceSize = Math.max(effective.audienceSize, 0);
+  effective.averageOrderValue = Math.max(effective.averageOrderValue, 0);
+
+  return effective;
+}
+
+/**
+ * Rebuild the events that carry over into `day` from stored occurrences.
+ * An occurrence that triggered on day N with duration D applies on days
+ * N..N+D-1. Occurrences that trigger on `day` itself are not included:
+ * `resolveEvents` creates those.
+ */
+export function activeEventsForDay(
+  occurrences: Array<{
+    dayNumber: number;
+    eventKey: string;
+    durationDays: number;
+    stateDelta: Partial<Record<keyof HiddenState, number>>;
+  }>,
+  eventDefinitions: EventDefinition[],
+  day: number,
+): ActiveEvent[] {
+  return occurrences
+    .filter(o => o.dayNumber < day && o.dayNumber + o.durationDays > day)
+    .map(o => {
+      const def = eventDefinitions.find(d => d.key === o.eventKey);
+      return {
+        key: o.eventKey,
+        stateDelta: o.stateDelta,
+        stateMultipliers: def?.stateMultipliers,
+        daysRemaining: o.dayNumber + o.durationDays - day,
+        purchaseCap: def?.purchaseCap,
+      };
+    });
 }
 
 /**
@@ -255,23 +309,19 @@ export function validateEventDefinitions(
 
     // Check state delta values are within bounds
     for (const [key, value] of Object.entries(event.stateDelta)) {
-      const scoreVars = ['creativeQuality', 'creativeFatigue', 'audienceFit',
-        'competitionPressure', 'landingPageQuality', 'offerStrength', 'brandAwareness'];
-      if (scoreVars.includes(key) && typeof value === 'number') {
+      if ((SCORE_VARS as string[]).includes(key) && typeof value === 'number') {
         if (Math.abs(value) > 100) {
           errors.push(`Event "${event.key}": state delta for ${key} (${value}) exceeds bounds.`);
         }
       }
     }
 
-    // Check no same-day exclusive conflicts
-    const scheduledOnSameDay = events.filter(
-      e => e.triggerType === 'SCHEDULED' &&
-        event.triggerType === 'SCHEDULED' &&
-        e.scheduledDay === event.scheduledDay &&
-        e.key !== event.key,
-    );
-    // Allow multiple events on same day — just log for awareness
+    // Multipliers must be positive
+    for (const [key, value] of Object.entries(event.stateMultipliers ?? {})) {
+      if (typeof value === 'number' && value <= 0) {
+        errors.push(`Event "${event.key}": multiplier for ${key} must be > 0.`);
+      }
+    }
   }
 
   return errors;

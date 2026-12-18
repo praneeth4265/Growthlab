@@ -85,7 +85,6 @@ export const SCORE_COMPONENTS = {
   ACQUISITION_EFFICIENCY_MAX: 220,
   BUDGET_STEWARDSHIP_MAX: 120,
   DIAGNOSTIC_DECISIONS_MAX: 220,
-  EXPERIMENT_DISCIPLINE_MAX: 80,
   LEARNING_DISCIPLINE_MAX: 60,
   MAX_TOTAL: 1000,
 } as const;
@@ -141,10 +140,6 @@ export const DECISION_CONSTRAINTS = {
   MATERIAL_BUDGET_THRESHOLD: 0.20,    // >20% = material change
   MAX_BUDGET_MULTIPLIER: 2.0,         // cap at 2x remaining daily pace
   OFFER_DURATION_DAYS: 5,
-  AB_TEST_DURATION_DAYS: 3,
-  AB_TEST_MIN_DAYS_REMAINING: 4,
-  AB_TEST_WINNER_ROAS_THRESHOLD: 1.08,
-  AB_TEST_MIN_PURCHASES: 5,
   LEARNING_DAYS_MAX: 7,
 } as const;
 
@@ -183,13 +178,6 @@ export const OFFER_EFFECTS: Record<10 | 15 | 20, {
   10: { offerStrengthDelta: 12, aovMultiplier: 0.90 },
   15: { offerStrengthDelta: 20, aovMultiplier: 0.85 },
   20: { offerStrengthDelta: 28, aovMultiplier: 0.80 },
-};
-
-// ─── AB Test Variant Uplift ──────────────────────────────────────────────────
-
-export const AB_VARIANT_UPLIFT: Record<'MODERATE' | 'STRONG', number> = {
-  MODERATE: 18,
-  STRONG: 30,
 };
 
 // ─── Budget Options ──────────────────────────────────────────────────────────
@@ -241,8 +229,6 @@ export const ALL_DECISION_TYPES: DecisionType[] = [
   'ADJUST_BUDGET',
   'IMPROVE_LANDING_PAGE',
   'LAUNCH_OFFER',
-  'START_AB_TEST',
-  'APPLY_AB_TEST_WINNER',
   'PAUSE',
 ];
 

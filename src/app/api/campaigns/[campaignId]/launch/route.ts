@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAuthUser, requireCampaignOwner } from '@/server/permissions';
 import { launchCampaign } from '@/server/campaign-service';
+import { errorResponse } from '@/server/http-errors';
 
 export async function POST(
   request: Request,
@@ -11,15 +12,8 @@ export async function POST(
     const { campaignId } = await params;
     await requireCampaignOwner(campaignId, user.id);
 
-    const campaign = await launchCampaign(campaignId);
-    return NextResponse.json(campaign);
+    return NextResponse.json(await launchCampaign(campaignId));
   } catch (error) {
-    const msg = (error as Error).message;
-    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    if (msg === 'NOT_FOUND') return NextResponse.json({ error: 'Not found' }, { status: 404 });
-
-    console.error('Error launching campaign:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return errorResponse(error, 'Error launching campaign');
   }
 }

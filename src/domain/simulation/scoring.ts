@@ -8,25 +8,31 @@ import type {
   DecisionEvaluation,
   ScoreBreakdown,
   Grade,
-  Difficulty,
   CampaignConfigSnapshot,
+  AdjustBudgetPayload,
+  DecisionType,
+  DecisionPayload,
 } from './types';
-import { SCORE_COMPONENTS, DECISION_POINTS, GRADE_THRESHOLDS, DIFFICULTY_SETTINGS, DECISION_QUALITY_THRESHOLDS } from './constants';
+import {
+  SCORE_COMPONENTS,
+  DECISION_POINTS,
+  GRADE_THRESHOLDS,
+  DIFFICULTY_SETTINGS,
+  DECISION_QUALITY_THRESHOLDS,
+  DECISION_CONSTRAINTS,
+} from './constants';
 import { clamp } from './metrics';
 
 /**
  * Calculate the full score breakdown for a completed campaign.
+ * Unnecessary learning resets are the decisions evaluated as PREMATURE.
  */
 export function calculateScore(
   config: CampaignConfigSnapshot,
   snapshots: DaySnapshot[],
-  decisions: DecisionInput[],
   decisionEvaluations: DecisionEvaluation[],
-  hasValidExperiment: boolean,
-  correctWinnerApplied: boolean,
-  unnecessaryLearningResets: number,
 ): ScoreBreakdown {
-  const lastSnapshot = snapshots[snapshots.length - 1];
+  const unnecessaryLearningResets = decisionEvaluations.filter(e => e.quality === 'PREMATURE').length;
   const totalSpend = snapshots.reduce((sum, s) => sum + s.spend, 0);
   const totalRevenue = snapshots.reduce((sum, s) => sum + s.revenue, 0);
   const totalPurchases = snapshots.reduce((sum, s) => sum + s.purchases, 0);
@@ -79,19 +85,7 @@ export function calculateScore(
     detail: `${decisionEvaluations.filter(e => e.quality === 'HELPFUL').length} helpful, ${decisionEvaluations.filter(e => e.quality === 'NEUTRAL').length} neutral, ${decisionEvaluations.filter(e => e.quality === 'HARMFUL').length} harmful, ${decisionEvaluations.filter(e => e.quality === 'PREMATURE').length} premature`,
   };
 
-  // ── 5. Experiment discipline (max 80) ─────────────────────────────────────
-  let experimentPoints = 0;
-  if (hasValidExperiment) experimentPoints += 40;
-  if (correctWinnerApplied) experimentPoints += 40;
-  const experimentDiscipline = {
-    points: Math.min(experimentPoints, SCORE_COMPONENTS.EXPERIMENT_DISCIPLINE_MAX),
-    max: SCORE_COMPONENTS.EXPERIMENT_DISCIPLINE_MAX as 80,
-    detail: hasValidExperiment
-      ? `Valid experiment${correctWinnerApplied ? ', correct winner applied' : ''}`
-      : 'No A/B test conducted',
-  };
-
-  // ── 6. Learning discipline (max 60) ───────────────────────────────────────
+  // ── 5. Learning discipline (max 60) ───────────────────────────────────────
   const learningPoints = clamp(
     SCORE_COMPONENTS.LEARNING_DISCIPLINE_MAX - 15 * unnecessaryLearningResets,
     0,
@@ -105,7 +99,7 @@ export function calculateScore(
 
   // ── Final score ───────────────────────────────────────────────────────────
   const rawScore = profitabilityPoints + acquisitionPoints + budgetStewardship.points
-    + decisionPoints + experimentPoints + learningPoints;
+    + decisionPoints + learningPoints;
   const difficultyMultiplier = DIFFICULTY_SETTINGS[config.difficulty].scoreMultiplier;
   const finalScore = Math.min(Math.round(rawScore * difficultyMultiplier), SCORE_COMPONENTS.MAX_TOTAL);
   const grade = getGrade(finalScore);
@@ -115,7 +109,6 @@ export function calculateScore(
     acquisitionEfficiency,
     budgetStewardship,
     diagnosticDecisions,
-    experimentDiscipline,
     learningDiscipline,
     rawScore,
     difficultyMultiplier,
@@ -150,9 +143,8 @@ export function evaluateDecision(
   let quality: DecisionQuality;
   let explanation: string;
 
-  // Check premature: learning-reset action before 3 stable days
-  const learningResetActions = ['CHANGE_AUDIENCE', 'ADJUST_BUDGET'];
-  if (learningResetActions.includes(decision.type) && priorLearningDays < DECISION_QUALITY_THRESHOLDS.MIN_STABLE_DAYS) {
+  // Check premature: an action that actually resets learning, taken before 3 stable days
+  if (resetsLearning(decision) && priorLearningDays < DECISION_QUALITY_THRESHOLDS.MIN_STABLE_DAYS) {
     quality = 'PREMATURE';
     explanation = `Learning reset action taken after only ${priorLearningDays} stable days (need ${DECISION_QUALITY_THRESHOLDS.MIN_STABLE_DAYS}).`;
   }
@@ -181,6 +173,46 @@ export function evaluateDecision(
     changePercent: roasChange,
     explanation,
   };
+}
+
+/**
+ * Evaluate every decision against the snapshots. A decision recorded at the
+ * end of day d is compared from day d to day d + EVALUATION_WINDOW (or the
+ * last day, if sooner).
+ */
+export function evaluateAllDecisions(
+  decisions: Array<{ dayNumber: number; type: DecisionType; payload: DecisionPayload }>,
+  snapshots: DaySnapshot[],
+): DecisionEvaluation[] {
+  if (snapshots.length === 0) return [];
+  const byDay = new Map(snapshots.map(s => [s.dayNumber, s]));
+  const lastDay = snapshots[snapshots.length - 1].dayNumber;
+
+  return decisions.flatMap(d => {
+    const before = byDay.get(d.dayNumber);
+    const after = byDay.get(Math.min(d.dayNumber + DECISION_QUALITY_THRESHOLDS.EVALUATION_WINDOW, lastDay));
+    if (!before || !after) return [];
+    return [evaluateDecision(
+      { type: d.type, payload: d.payload },
+      d.dayNumber,
+      before,
+      after,
+      before.hiddenState.learningDays,
+    )];
+  });
+}
+
+/**
+ * True when the decision resets the learning phase: any audience change, or a
+ * budget change larger than the material threshold (modelled heuristic).
+ */
+export function resetsLearning(decision: DecisionInput): boolean {
+  if (decision.type === 'CHANGE_AUDIENCE') return true;
+  if (decision.type === 'ADJUST_BUDGET') {
+    const { changePercent } = decision.payload as AdjustBudgetPayload;
+    return Math.abs(changePercent) > DECISION_CONSTRAINTS.MATERIAL_BUDGET_THRESHOLD * 100;
+  }
+  return false;
 }
 
 /**

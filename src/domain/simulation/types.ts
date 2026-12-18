@@ -14,13 +14,9 @@ export type DecisionType =
   | 'ADJUST_BUDGET'
   | 'IMPROVE_LANDING_PAGE'
   | 'LAUNCH_OFFER'
-  | 'START_AB_TEST'
-  | 'APPLY_AB_TEST_WINNER'
   | 'PAUSE';
 
 export type AllowedAction = DecisionType;
-
-export type ExperimentStatus = 'RUNNING' | 'COMPLETE' | 'INCONCLUSIVE' | 'APPLIED';
 
 export type EventTriggerType = 'SCHEDULED' | 'CONDITIONAL';
 
@@ -150,8 +146,6 @@ export type DecisionPayload =
   | AdjustBudgetPayload
   | ImproveLandingPagePayload
   | LaunchOfferPayload
-  | StartAbTestPayload
-  | ApplyAbTestWinnerPayload
   | PausePayload;
 
 export interface DoNothingPayload {
@@ -183,16 +177,6 @@ export interface LaunchOfferPayload {
   discountPercent: 10 | 15 | 20;
 }
 
-export interface StartAbTestPayload {
-  type: 'START_AB_TEST';
-  variantUplift: 'MODERATE' | 'STRONG';
-}
-
-export interface ApplyAbTestWinnerPayload {
-  type: 'APPLY_AB_TEST_WINNER';
-  winner: 'CONTROL' | 'VARIANT';
-}
-
 export interface PausePayload {
   type: 'PAUSE';
 }
@@ -207,32 +191,17 @@ export interface SimulationInput {
   currentDay: number;
   cumulativeSpend: number;
   decisions: Array<{ dayNumber: number; type: DecisionType; payload: DecisionPayload }>;
-  activeExperiment?: ActiveExperimentState;
-}
-
-export interface ActiveExperimentState {
-  id: string;
-  startedDay: number;
-  activeDaysElapsed: number;
-  controlCreativeQuality: number;
-  variantCreativeQuality: number;
-  controlResults: ExperimentArmTotals;
-  variantResults: ExperimentArmTotals;
-}
-
-export interface ExperimentArmTotals {
-  spend: number;
-  impressions: number;
-  clicks: number;
-  purchases: number;
-  revenue: number;
 }
 
 export interface SimulationOutput {
+  /** Persisted day snapshot. `hiddenState` is the BASE state, without event modifiers. */
   snapshot: DaySnapshot;
+  /** State the day's metrics were computed from: base state plus active event modifiers. Not persisted. */
+  effectiveState: HiddenState;
   newEvents: EventOccurrence[];
+  /** Events still active on the next day. */
+  nextActiveEvents: ActiveEvent[];
   ruleEffects: RuleEffectOutput[];
-  experimentDayResult?: ExperimentDayResultOutput;
   campaignCompleted: boolean;
 }
 
@@ -252,23 +221,6 @@ export interface RuleEffectOutput {
   metadata: Record<string, unknown>;
 }
 
-export interface ExperimentDayResultOutput {
-  experimentId: string;
-  dayNumber: number;
-  controlArm: ExperimentArmTotals;
-  variantArm: ExperimentArmTotals;
-  completed: boolean;
-  result?: ExperimentResult;
-}
-
-export interface ExperimentResult {
-  winner: 'CONTROL' | 'VARIANT' | 'INCONCLUSIVE';
-  controlRoas: number;
-  variantRoas: number;
-  controlPurchases: number;
-  variantPurchases: number;
-}
-
 // ─── Scoring ─────────────────────────────────────────────────────────────────
 
 export interface ScoreBreakdown {
@@ -276,7 +228,6 @@ export interface ScoreBreakdown {
   acquisitionEfficiency: { points: number; max: 220; detail: string };
   budgetStewardship: { points: number; max: 120; detail: string };
   diagnosticDecisions: { points: number; max: 220; detail: string };
-  experimentDiscipline: { points: number; max: 80; detail: string };
   learningDiscipline: { points: number; max: 60; detail: string };
   rawScore: number;
   difficultyMultiplier: number;
