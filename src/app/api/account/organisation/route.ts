@@ -1,0 +1,19 @@
+import { NextResponse } from 'next/server';
+import { errorResponse } from '@/server/http-errors';
+import { requireAuthUser } from '@/server/permissions';
+import { enforceRateLimit } from '@/server/rate-limit';
+import { setUserOrganisation } from '@/server/gtm/organisation-service';
+import { syncAfterResponse } from '@/server/gtm/contact-sync';
+
+/** Set, change or clear where the learner studies or works. */
+export async function PUT(request: Request) {
+  try {
+    const user = await requireAuthUser();
+    await enforceRateLimit(`org-set:${user.id}`, 20, 60 * 60);
+    const result = await setUserOrganisation(user.id, await request.json());
+    syncAfterResponse(user.id);
+    return NextResponse.json(result);
+  } catch (error) {
+    return errorResponse(error, 'Error saving organisation');
+  }
+}

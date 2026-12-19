@@ -33,12 +33,19 @@ model User {
   /// Personal invite code for share links (?ref=CODE)
   inviteCode String?  @unique
   batchId    String?
+  /// Agreed to be contacted by the maker (trainer partnerships, feedback). Needed before any CRM sync.
+  consentContact   Boolean  @default(false)
+  /// Last time the contact was sent to the CRM through the outbox
+  crmSyncedAt      DateTime?
+  /// Where the learner studies or works (optional)
+  organisationId   String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   campaigns    Campaign[]
   caseAttempts CaseAttempt[]
   batch        Batch?    @relation("BatchMembers", fields: [batchId], references: [id], onDelete: SetNull)
+  organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: SetNull)
   ownedBatches Batch[]   @relation("BatchOwner")
 }
 
@@ -150,6 +157,7 @@ model Campaign {
   decisions         Decision[]
   events            EventOccurrence[]
   experiments       Experiment[]
+  aiDebrief         AiDebrief?
 
   @@index([userId, status, updatedAt])
 }
@@ -276,4 +284,98 @@ model CaseAttempt {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, caseSlug, status])
+}
+
+/// An institute (from the AISHE open dataset or typed by a user) or a company.
+/// Enrichment holds organisation data only, never anything about learners.
+model Organisation {
+  id             String    @id @default(cuid())
+  /// INSTITUTE or COMPANY
+  kind           String
+  name           String
+  normalizedName String
+  /// AISHE code for listed institutes
+  aisheCode      String?   @unique
+  state          String?
+  district       String?
+  website        String?
+  /// AISHE, USER or ADMIN
+  source         String    @default("USER")
+  /// MATCHED, REVIEW (needs a human look) or UNMATCHED
+  matchStatus    String    @default("UNMATCHED")
+  /// JSON from the enrichment workflow (programmes, size band, industry...)
+  enrichment     String?
+  enrichedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  users User[]
+
+  @@index([kind, normalizedName])
+}
+
+/// Messages waiting to be posted to n8n (HMAC-signed), with retries.
+model OutboxMessage {
+  id            String    @id
+  topic         String
+  payload       String
+  /// PENDING, SENT or DEAD (gave up after the last retry)
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  sentAt        DateTime?
+
+  @@index([status, nextAttemptAt])
+}
+
+/// One AI (or template) explanation per finished run.
+model AiDebrief {
+  id            String   @id @default(cuid())
+  campaignId    String   @unique
+  userId        String
+  /// AI or TEMPLATE
+  source        String
+  /// Why the template was used: not_configured, cap, gate_failed, api_error
+  reason        String?
+  /// JSON {headline, bullets, caveat}
+  content       String
+  promptVersion String
+  attempts      Int      @default(0)
+  /// JSON array of rejected tokens across attempts (no user data)
+  gateFailures  String   @default("[]")
+  inputTokens   Int      @default(0)
+  outputTokens  Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([source, createdAt])
+}
+
+/// Manual review of high-value scoring: is this person really worth a personal message?
+model ScoreReview {
+  id            String   @id @default(cuid())
+  userId        String
+  /// TOP or RANDOM (the comparison sample)
+  sample        String
+  scoreAtReview Int
+  /// YES or NO
+  verdict       String
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Ad spend entered by the admin, for cost per activated user.
+model AdSpend {
+  id        String   @id @default(cuid())
+  /// META or GOOGLE
+  channel   String
+  /// Day the spend covers (India time, YYYY-MM-DD)
+  day       String
+  amountInr Float
+  createdAt DateTime @default(now())
+
+  @@index([channel, day])
 }

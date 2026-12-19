@@ -5,12 +5,15 @@ import { signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { CookieSettingsButton } from '@/components/consent/consent-manager';
 import { currentConsent } from '@/lib/tracking/client';
+import { OrganisationPicker, type PickedOrg } from '@/components/settings/organisation-picker';
 
 interface Account {
   email: string;
   name: string | null;
   role: string;
   consentEmail: boolean;
+  consentContact: boolean;
+  organisation: { id: string; name: string; kind: string } | null;
   inviteCode: string | null;
   hasPassword: boolean;
   batchName: string | null;
@@ -36,13 +39,13 @@ export default function SettingsPage() {
     setCookies(c ? { analytics: c.analytics, ads: c.ads } : null); // eslint-disable-line react-hooks/set-state-in-effect -- browser-only cookie
   }, []);
 
-  const toggleEmail = async (on: boolean) => {
+  const toggle = async (field: 'consentEmail' | 'consentContact', on: boolean) => {
     if (!account) return;
-    setAccount({ ...account, consentEmail: on });
-    const res = await fetch('/api/account', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ consentEmail: on }) });
+    setAccount({ ...account, [field]: on });
+    const res = await fetch('/api/account', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [field]: on }) });
     if (!res.ok) {
-      setAccount({ ...account, consentEmail: !on });
-      setError('Could not save your email choice.');
+      setAccount({ ...account, [field]: !on });
+      setError('Could not save your choice.');
     }
   };
 
@@ -96,8 +99,22 @@ export default function SettingsPage() {
       <section className={card} aria-labelledby="em">
         <h2 id="em" className="text-lg font-bold text-text-primary">Weekly case email</h2>
         <label className="flex items-start gap-3 text-sm text-text-secondary">
-          <input type="checkbox" className="mt-1" checked={account?.consentEmail ?? false} disabled={!account} onChange={e => void toggleEmail(e.target.checked)} />
+          <input type="checkbox" className="mt-1" checked={account?.consentEmail ?? false} disabled={!account} onChange={e => void toggle('consentEmail', e.target.checked)} />
           <span>Send me the case of the week, once a week. Unsubscribe any time from the email or here.</span>
+        </label>
+      </section>
+
+      <section className={card} aria-labelledby="org">
+        <h2 id="org" className="text-lg font-bold text-text-primary">Where you study or work (optional)</h2>
+        <p className="text-sm text-text-secondary">Helps us see which colleges and companies use the simulator. Only the organisation is looked up, never you.</p>
+        {account && <OrganisationPicker current={account.organisation} onSaved={(org: PickedOrg | null) => setAccount({ ...account, organisation: org })} />}
+      </section>
+
+      <section className={card} aria-labelledby="contact">
+        <h2 id="contact" className="text-lg font-bold text-text-primary">Can we contact you?</h2>
+        <label className="flex items-start gap-3 text-sm text-text-secondary">
+          <input type="checkbox" className="mt-1" checked={account?.consentContact ?? false} disabled={!account} onChange={e => void toggle('consentContact', e.target.checked)} />
+          <span>Yes, the maker may email me about feedback or bringing the simulator to my college or team. My name, email, organisation and a usage summary are kept in a CRM (HubSpot) for this. Turn off any time; we then delete the contact there.</span>
         </label>
       </section>
 

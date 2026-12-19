@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FinalScorecard } from '@/components/campaign/final-scorecard';
 import { MetricTrendChart } from '@/components/campaign/metric-trend-chart';
 import { RunDebriefPanel } from '@/components/campaign/run-debrief';
+import { AiExplanation } from '@/components/campaign/ai-explanation';
 
 export default function CampaignReportPage({
   params,
@@ -65,6 +66,8 @@ export default function CampaignReportPage({
       </div>
 
       {report.runDebrief && <RunDebriefPanel debrief={report.runDebrief} />}
+
+      <AiExplanation campaignId={campaignId} />
 
       <FinalScorecard
         scoreBreakdown={report.scoreBreakdown}

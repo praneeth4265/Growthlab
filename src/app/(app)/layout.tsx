@@ -38,6 +38,7 @@ const NAV_ITEMS = [
 
 const ADMIN_ITEMS = [
   { href: '/admin/scenarios', label: 'Admin', icon: Shield },
+  { href: '/admin/metrics', label: 'Launch metrics', icon: Shield },
 ];
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
@@ -156,7 +157,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
       )}
 
       {/* ─── Main Content ──────────────────────────────────────────────── */}
-      <div className="flex-1 lg:ml-64 flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 lg:ml-64 flex flex-col min-h-screen">
         {/* Top bar (mobile) */}
         <header className="sticky top-0 z-20 glass-strong lg:hidden">
           <div className="flex items-center gap-3 px-4 py-3">

@@ -53,3 +53,27 @@ CRON_SECRET=
 - **Vercel firewall:** Hobby allows one WAF rate-limit rule. Suggested: limit `POST /api/auth/*` to 20 requests per minute per IP. The app also enforces its own limits in the database.
 - **GA4 → BigQuery:** in GA4 Admin → BigQuery links, link a BigQuery sandbox project with daily export. Sandbox tables expire after 60 days; the first-party `TrackingEvent` table stays the source of truth.
 - **Meta:** verify deduplication in Events Manager with `META_TEST_EVENT_CODE` set: the Pixel and the Conversions API should show the same event once ("Deduplicated").
+
+# Environment keys added in Week 4
+
+```bash
+# ── Automations (launch month only) ──────────────────────────────────────────
+# "true" turns on contact sync to HubSpot/Brevo through n8n. Anything else: nothing is queued.
+AUTOMATIONS_ENABLED=false
+# n8n production webhook URL for the outbox router workflow
+N8N_WEBHOOK_URL=
+# Long random string, shared with n8n (ALR_WEBHOOK_SECRET there). Signs both directions.
+N8N_WEBHOOK_SECRET=
+# Stop adding new HubSpot contacts at this many (HubSpot Free allows 1,000)
+HUBSPOT_CONTACT_CAP=900
+
+# ── AI debrief (Claude Haiku 5.5) ────────────────────────────────────────────
+# Without it, finished runs get the rule-based explanation. Also set a monthly spend limit in the Claude Console.
+ANTHROPIC_API_KEY=
+# Most AI debriefs per calendar month across all users (the template is used after that)
+AI_DEBRIEF_MONTHLY_CAP=1000
+```
+
+- **Vercel cron:** `vercel.json` also runs `/api/cron/outbox` daily at 01:00 UTC as a safety net (Hobby crons run at most once a day). Messages are normally delivered straight after the action that created them.
+- **AISHE list:** download the colleges CSV from the AISHE dashboard or AIKosh, then `npx tsx scripts/import-aishe.ts path/to/file.csv` (against Turso, set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` first).
+- **n8n:** see `n8n/README.md`.

@@ -99,6 +99,16 @@ Industry presets are generic (FASHION, SKINCARE, EDTECH, FITNESS, RESTAURANT). N
 - **Privacy.** `/privacy` itemises data, purposes, basis, processors and retention, with grievance contact (`NEXT_PUBLIC_CONTACT_EMAIL`). `/settings` has cookie choices, the email opt-in, the invite link and account deletion (event and consent rows are kept without the user id).
 - New env keys and setup outside the code: `docs/ENV-KEYS.md`.
 
+## Status after Week 4 (automation and AI)
+
+- **Outbox.** `OutboxMessage` rows are written in the same transaction as the change that needs them (`src/server/gtm/outbox.ts`). Delivery posts `{id, topic, createdAt, payload}` to n8n with `x-alr-signature` = hex HMAC-SHA256 of `timestamp.body`, `x-alr-timestamp` and `x-alr-delivery`. Messages are claimed before sending, retried with backoff (1, 2, 4 … minutes, capped at 6 h) and marked DEAD after 10 attempts; the admin page can requeue them. Delivery runs straight after the action (`after()`), and a daily cron catches the rest.
+- **Contact sync.** `syncContact` sends only adults who opted in: HubSpot needs `consentContact` and either a score of 25+ or an organisation, under a 900-contact cap; Brevo needs `consentEmail`. Withdrawing consent or deleting the account queues `contact.delete`. Everything is off unless `AUTOMATIONS_ENABLED=true`.
+- **Scoring.** `src/domain/gtm/score.ts`: segments first (educator champion, learner advocate, power learner), then capped points, mapped to the HubSpot `route` property. Weights are hypotheses checked by the admin page's top-20 versus random-20 review (`ScoreReview`). Activated = submitted a case or reached day 3 of a run.
+- **Organisations.** `Organisation` holds AISHE institutes (imported with `scripts/import-aishe.ts`) and typed-in colleges or companies. Typed names are normalised and matched (exact, then token overlap ≥ 0.85; 0.6–0.85 goes to a review queue). New organisations are queued once for enrichment; n8n posts results back to a signed endpoint. Only organisation data is enriched.
+- **AI debrief.** `src/server/ai/debrief-service.ts` calls `claude-haiku-5-5` with structured JSON output, thinking off at low effort, and only the run's computed facts. `src/domain/ai/fact-check.ts` extracts every number (₹, Indian grouping, L/Cr/K, %, ×) and number words, and passes a number only if a fact in the same unit rounds to it at the shown precision. One retry naming the failures, then the rule-based template. Caps: 5 a day per user, `AI_DEBRIEF_MONTHLY_CAP` a month. One stored explanation per run (`AiDebrief`), labelled as AI-written.
+- **Admin metrics.** `/admin/metrics`: sign-ups and activation by first-touch source (paid needs a paid `utm_medium`), invites, ad spend entered by hand, paid and blended cost per activated user, tracking reconciliation (logged versus sent to Meta), outbox health, AI gate stats, the institute review queue and the scoring review.
+- **n8n.** `n8n/asli-roas-lab-outbox.workflow.json` (generated, 18 nodes) and `n8n/docker-compose.yml`; setup in `n8n/README.md`.
+
 ## Baseline health (Milestone 0)
 
 - `npm test`: 2 files, 8 tests, all passing (`tests/unit/simulation/engine.test.ts`, `tests/unit/server/permissions.test.ts`).

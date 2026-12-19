@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { syncAfterResponse } from '@/server/gtm/contact-sync';
 import { enforceRateLimit } from '@/server/rate-limit';
 import { requireAuthUser, requireCampaignOwner } from '@/server/permissions';
 import { advanceCampaign } from '@/server/campaign-service';
@@ -33,6 +34,7 @@ export async function POST(
       idempotencyKey,
     );
 
+    if (campaign.status === 'COMPLETED') syncAfterResponse(user.id);
     return NextResponse.json(campaign);
   } catch (error) {
     return errorResponse(error, 'Error advancing campaign');

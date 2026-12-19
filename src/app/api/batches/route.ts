@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { syncAfterResponse } from '@/server/gtm/contact-sync';
 import { errorResponse } from '@/server/http-errors';
 import { requireAuthUser } from '@/server/permissions';
 import { createBatch, listMyBatches } from '@/server/batch-service';
@@ -17,7 +18,9 @@ export async function POST(request: Request) {
   try {
     const user = await requireAuthUser();
     await enforceRateLimit(`batch-create:${user.id}`, 10, 24 * 60 * 60);
-    return NextResponse.json(await createBatch(user.id, await request.json()), { status: 201 });
+    const batch = await createBatch(user.id, await request.json());
+    syncAfterResponse(user.id);
+    return NextResponse.json(batch, { status: 201 });
   } catch (error) {
     return errorResponse(error, 'Error creating batch');
   }

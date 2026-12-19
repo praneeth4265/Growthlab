@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
-const UPDATED = '18 December 2026';
+const UPDATED = '19 December 2026';
 
 const ITEMS: Array<{ what: string; why: string; basis: string; kept: string }> = [
   { what: 'Name and email address', why: 'Your account, sign-in, and replies to your requests', basis: 'Needed to provide the service', kept: 'Until you delete your account' },
@@ -23,6 +23,9 @@ const ITEMS: Array<{ what: string; why: string; basis: string; kept: string }> =
   { what: 'IP address and browser details', why: 'Security checks, rate limits and bot checks. Rate-limit records store only a hash of the IP', basis: 'Needed to keep the service secure', kept: 'Rate-limit records: up to 2 days' },
   { what: 'Analytics cookies (optional)', why: 'Google Analytics via Google Tag Manager, and Vercel Analytics: which pages help', basis: 'Your consent, off by default', kept: 'As set by those services; turning analytics off stops new collection' },
   { what: 'Ads measurement (optional, 18+ only)', why: 'Meta Pixel and Conversions API tell Meta when someone who saw our ad finished the demo or signed up. Sent: event name, event id, IP address, browser, Meta cookies and a hashed id. Never sent: scores, answers or money values', basis: 'Your consent, off by default', kept: 'As set by Meta; turning it off stops new collection' },
+  { what: 'Where you study or work (optional)', why: 'Seeing which colleges and companies use the simulator. The organisation, not you, is looked up from its public website or a company database', basis: 'Your choice to add it', kept: 'Until you remove it or delete your account' },
+  { what: 'Contact permission (optional): name, email, organisation, a usage score and route', why: 'The maker may email you about feedback or bringing the simulator to your college or team. Kept in a CRM (HubSpot)', basis: 'Your consent, off by default', kept: 'Until you turn it off or delete your account; then deleted from the CRM too' },
+  { what: 'AI explanation of a finished run (when you ask for one)', why: 'Plain-language summary. Only the run’s numbers go to the AI provider, never your name, email or answers', basis: 'Needed to provide the feature you asked for', kept: 'Stored with the run until you delete it' },
   { what: 'Weekly case email (optional)', why: 'One email a week with the case of the week, while email outreach runs', basis: 'Your consent, off by default', kept: 'Until you unsubscribe or delete your account' },
 ];
 
@@ -32,7 +35,12 @@ const PROCESSORS = [
   ['Google', 'Sign-in (if you choose it); Analytics (only with consent)'],
   ['Meta', 'Ads measurement (only with consent, 18+)'],
   ['Cloudflare', 'Turnstile bot check on sign-up'],
-  ['Brevo', 'The weekly email (only if you opt in)'],
+  ['Brevo', 'The weekly email and its list (only if you opt in)'],
+  ['HubSpot', 'Contact records (only if you allow contact)'],
+  ['n8n (self-hosted by the maker)', 'Moves contact and organisation data between the app, HubSpot and Brevo'],
+  ['Anthropic', 'Writes the optional AI explanation from your run’s numbers; reads public college web pages for organisation details'],
+  ['Firecrawl', 'Fetches public college web pages (organisation data only)'],
+  ['People Data Labs', 'Company details from a company website (organisation data only)'],
 ];
 
 export default function PrivacyPage() {

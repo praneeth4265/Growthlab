@@ -6,6 +6,7 @@ import { prisma } from './db';
 import { ServiceError } from './http-errors';
 import { CONSENT_VERSION } from '../lib/consent';
 import { randomCode } from '../lib/codes';
+import { automationsEnabled, enqueue } from './gtm/outbox';
 import { META_EVENT, sanitizeProps } from '../lib/tracking/events';
 import { dispatchMetaEvent, isMetaEligible } from './tracking';
 import type { RequestContext } from './request-context';
@@ -140,8 +141,9 @@ export async function getAccount(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
-      email: true, name: true, role: true, isAdult: true, consentEmail: true, consentAnalytics: true, consentAds: true,
+      email: true, name: true, role: true, isAdult: true, consentEmail: true, consentContact: true, consentAnalytics: true, consentAds: true,
       inviteCode: true, password: true, batch: { select: { name: true } },
+      organisation: { select: { id: true, name: true, kind: true } },
     },
   });
   if (!user) throw new Error('UNAUTHORIZED');
@@ -149,11 +151,14 @@ export async function getAccount(userId: string) {
   return { ...rest, hasPassword: password !== null, batchName: batch?.name ?? null };
 }
 
-export const accountPatchSchema = z.strictObject({ consentEmail: z.boolean() });
+export const accountPatchSchema = z.strictObject({
+  consentEmail: z.boolean().optional(),
+  consentContact: z.boolean().optional(),
+});
 
 export async function updateAccount(userId: string, body: unknown) {
   const input = accountPatchSchema.parse(body);
-  await prisma.user.update({ where: { id: userId }, data: { consentEmail: input.consentEmail } });
+  await prisma.user.update({ where: { id: userId }, data: input });
 }
 
 /** A short code for "?ref=CODE" invite links. Created once per person. */
@@ -179,7 +184,12 @@ export async function ensureInviteCode(userId: string): Promise<string> {
  * longer point at a person.
  */
 export async function deleteAccount(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, crmSyncedAt: true, consentEmail: true } });
   await prisma.$transaction(async tx => {
+    // Ask n8n to erase the contact from HubSpot and Brevo too.
+    if (user && automationsEnabled() && (user.crmSyncedAt || user.consentEmail)) {
+      await enqueue(tx, 'contact.delete', { email: user.email, reason: 'account_deleted' });
+    }
     await tx.trackingEvent.updateMany({ where: { userId }, data: { userId: null, anonId: null } });
     await tx.consentRecord.updateMany({ where: { userId }, data: { userId: null, anonId: null } });
     await tx.user.delete({ where: { id: userId } });

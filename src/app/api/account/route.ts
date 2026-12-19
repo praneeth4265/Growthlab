@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { syncAfterResponse } from '@/server/gtm/contact-sync';
 import { z } from 'zod';
 import { errorResponse } from '@/server/http-errors';
 import { requireSignedIn } from '@/server/permissions';
@@ -17,6 +18,7 @@ export async function PATCH(request: Request) {
   try {
     const user = await requireSignedIn();
     await updateAccount(user.id, await request.json());
+    syncAfterResponse(user.id);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return errorResponse(error, 'Error updating account');

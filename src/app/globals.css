@@ -223,7 +223,10 @@ body {
   aside,
   header,
   nav,
+  footer,
   button,
+  [role="dialog"],
+  .training-disclaimer,
   .no-print {
     display: none !important;
   }
