@@ -16,13 +16,82 @@ model User {
   id        String   @id @default(cuid())
   email     String   @unique
   name      String?
-  password  String
+  /// Null for accounts that sign in with Google only
+  password  String?
+  /// USER, TRAINER (created a batch) or ADMIN
   role      String   @default("USER")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  /// 18+ confirmed in the browser. Date of birth is never sent or stored.
+  isAdult   Boolean  @default(false)
+  /// Opted in to the weekly case email
+  consentEmail     Boolean   @default(false)
+  consentAnalytics Boolean   @default(false)
+  consentAds       Boolean   @default(false)
+  consentVersion   String?
+  consentUpdatedAt DateTime?
+  /// JSON of the first-touch attribution (campaign parameters only)
+  firstTouch String?
+  /// Personal invite code for share links (?ref=CODE)
+  inviteCode String?  @unique
+  batchId    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   campaigns    Campaign[]
   caseAttempts CaseAttempt[]
+  batch        Batch?    @relation("BatchMembers", fields: [batchId], references: [id], onDelete: SetNull)
+  ownedBatches Batch[]   @relation("BatchOwner")
+}
+
+/// A trainer's group. Learners join with the code; trainers see totals only (no roster).
+model Batch {
+  id        String   @id @default(cuid())
+  name      String
+  code      String   @unique
+  ownerId   String
+  createdAt DateTime @default(now())
+
+  owner   User   @relation("BatchOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members User[] @relation("BatchMembers")
+}
+
+/// First-party event log: the source of truth for analytics. id is the event_id shared with GA4 and Meta.
+model TrackingEvent {
+  id               String    @id
+  name             String
+  /// Set to null when the account is deleted; the row stays anonymous
+  userId           String?
+  anonId           String?
+  occurredAt       DateTime  @default(now())
+  /// JSON of whitelisted parameters (no personal data, no ₹ values)
+  props            String    @default("{}")
+  consentAnalytics Boolean   @default(false)
+  consentAds       Boolean   @default(false)
+  /// NOT_ELIGIBLE, PENDING, SENT, FAILED or NOT_CONFIGURED
+  metaStatus       String    @default("NOT_ELIGIBLE")
+  metaSentAt       DateTime?
+
+  @@index([name, occurredAt])
+  @@index([userId])
+}
+
+/// Append-only record of consent choices (version and time), for proof of consent.
+model ConsentRecord {
+  id        String   @id @default(cuid())
+  userId    String?
+  anonId    String?
+  version   String
+  analytics Boolean
+  ads       Boolean
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Fixed-window rate limit counters.
+model RateLimit {
+  key         String   @id
+  windowStart DateTime
+  count       Int
 }
 
 model Scenario {

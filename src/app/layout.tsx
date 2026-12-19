@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next";
+import { ConsentManager } from "@/components/consent/consent-manager";
 import "./globals.css";
 
 /**
@@ -27,7 +27,7 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className="font-sans antialiased">
         {children}
-        <Analytics />
+        <ConsentManager />
       </body>
     </html>
   );

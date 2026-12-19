@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { enforceRateLimit } from '@/server/rate-limit';
 import { requireAuthUser, requireCampaignOwner } from '@/server/permissions';
 import { replayCampaign } from '@/server/campaign-service';
 import { errorResponse } from '@/server/http-errors';
@@ -10,6 +11,7 @@ export async function POST(
 ) {
   try {
     const user = await requireAuthUser();
+    await enforceRateLimit(`run-create:${user.id}`, 30, 3600);
     const { campaignId } = await params;
     await requireCampaignOwner(campaignId, user.id);
 

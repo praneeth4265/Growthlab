@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { enforceRateLimit } from '@/server/rate-limit';
 import { requireAuthUser } from '@/server/permissions';
 import { createCampaign } from '@/server/campaign-service';
 import { createCampaignSchema } from '@/validation/campaign';
@@ -8,6 +9,7 @@ import { prisma } from '@/server/db';
 export async function POST(request: Request) {
   try {
     const user = await requireAuthUser();
+    await enforceRateLimit(`run-create:${user.id}`, 30, 3600);
     const validated = createCampaignSchema.parse(await request.json());
     const campaign = await createCampaign(user.id, validated);
     return NextResponse.json(campaign, { status: 201 });

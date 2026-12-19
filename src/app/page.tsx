@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { CookieSettingsButton } from '@/components/consent/consent-manager';
 import {
   TrendingUp,
   Target,
@@ -142,6 +143,8 @@ export default function LandingPage() {
             <Link href="/about" className="hover:text-text-primary">About</Link>
             <Link href="/help/kpis" className="hover:text-text-primary">KPI Definitions</Link>
             <Link href="/scenarios" className="hover:text-text-primary">Scenarios</Link>
+            <Link href="/privacy" className="hover:text-text-primary">Privacy</Link>
+            <CookieSettingsButton />
           </div>
         </div>
       </footer>

@@ -397,7 +397,7 @@ async function lockLegacyAccounts() {
 
   for (const { email, publishedPassword } of legacy) {
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) continue;
+    if (!user?.password) continue;
     if (!(await bcrypt.compare(publishedPassword, user.password))) continue;
 
     const randomPassword = crypto.randomUUID() + crypto.randomUUID();
@@ -424,12 +424,13 @@ async function main() {
     }
     const admin = await prisma.user.upsert({
       where: { email: adminEmail },
-      update: { role: 'ADMIN' },
+      update: { role: 'ADMIN', isAdult: true },
       create: {
         email: adminEmail,
         name: 'Admin',
         password: await bcrypt.hash(adminPasswordPlain, 12),
         role: 'ADMIN',
+        isAdult: true,
       },
     });
     console.log(`Admin user ready: ${admin.email}`);
@@ -442,12 +443,13 @@ async function main() {
   if (demoPassword && process.env.NODE_ENV !== 'production') {
     const demoUser = await prisma.user.upsert({
       where: { email: 'demo@growthlab.local' },
-      update: {},
+      update: { isAdult: true },
       create: {
         email: 'demo@growthlab.local',
         name: 'Demo Learner',
         password: await bcrypt.hash(demoPassword, 12),
         role: 'USER',
+        isAdult: true,
       },
     });
     console.log(`Demo user ready: ${demoUser.email}`);

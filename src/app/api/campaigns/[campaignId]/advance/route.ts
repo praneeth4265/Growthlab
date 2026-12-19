@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { enforceRateLimit } from '@/server/rate-limit';
 import { requireAuthUser, requireCampaignOwner } from '@/server/permissions';
 import { advanceCampaign } from '@/server/campaign-service';
 import { advanceCampaignSchema } from '@/validation/campaign';
@@ -11,6 +12,7 @@ export async function POST(
 ) {
   try {
     const user = await requireAuthUser();
+    await enforceRateLimit(`advance:${user.id}`, 120, 60);
     const { campaignId } = await params;
     await requireCampaignOwner(campaignId, user.id);
 

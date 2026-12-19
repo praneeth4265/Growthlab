@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import {
   TrendingUp,
@@ -18,8 +18,10 @@ import {
   X,
   Info,
   Stethoscope,
+  Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { CookieSettingsButton } from '@/components/consent/consent-manager';
 import AuthProvider from '@/components/shared/auth-provider';
 
 const NAV_ITEMS = [
@@ -28,6 +30,8 @@ const NAV_ITEMS = [
   { href: '/campaigns/new', label: 'New Campaign', icon: PlusCircle },
   { href: '/campaigns', label: 'My Campaigns', icon: FolderOpen },
   { href: '/cases', label: 'Diagnosis Cases', icon: Stethoscope },
+  { href: '/batches', label: 'Batches', icon: Users },
+  { href: '/settings', label: 'Settings & privacy', icon: Settings },
   { href: '/help/kpis', label: 'KPI Help', icon: HelpCircle },
   { href: '/about', label: 'About GrowthLab', icon: Info },
 ];
@@ -41,6 +45,13 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const { data: session } = useSession();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isAdmin = (session?.user as { role?: string })?.role === 'ADMIN';
+  const router = useRouter();
+  const needsAge = Boolean(session?.user) && (session?.user as { isAdult?: boolean }).isAdult !== true;
+
+  // New Google accounts confirm they are 18+ before using the app.
+  useEffect(() => {
+    if (needsAge) router.replace(`/confirm-age?callbackUrl=${encodeURIComponent(pathname)}`);
+  }, [needsAge, pathname, router]);
 
   return (
     <div className="min-h-screen bg-surface-0 flex">
@@ -171,8 +182,13 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 
         {/* Page content */}
         <main className="flex-1 p-4 md:p-6 lg:p-8">
-          {children}
+          {needsAge ? null : children}
         </main>
+        <footer className="px-4 md:px-6 lg:px-8 py-4 text-xs text-text-tertiary flex flex-wrap gap-4 border-t border-border-subtle">
+          <a href="/privacy" className="hover:text-text-primary">Privacy notice</a>
+          <a href="/methodology" className="hover:text-text-primary">Methodology and sources</a>
+          <CookieSettingsButton />
+        </footer>
       </div>
     </div>
   );

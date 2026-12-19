@@ -11,6 +11,8 @@ import { ALLOWED_FROM, STATUS_AFTER, canTransition, canReplay } from '../domain/
 import { INDUSTRY_PRESETS, ALL_DECISION_TYPES, CORE_DECISION_TYPES } from '../domain/simulation/constants';
 import { generateSimulationSeed } from '../lib/utils';
 import { toCampaignSummary, toPublicConfig, type CampaignSummary } from './campaign-dto';
+import { recordServerEvent } from './tracking';
+import { scoreBand } from '../lib/tracking/events';
 import type {
   CampaignConfigSnapshot,
   CampaignStatus,
@@ -276,6 +278,7 @@ export async function launchCampaign(campaignId: string): Promise<CampaignSummar
       if (claimed.count === 0) throw new ServiceError('LAUNCH_CONFLICT', 409, 'Campaign was launched by another request.');
 
       await persistDay(tx, campaignId, 1, output);
+      await recordServerEvent(tx, 'run_started', campaign.userId, { sim_id: campaignId, scenario_id: config.scenarioSlug ?? 'custom' });
       return tx.campaign.findUniqueOrThrow({ where: { id: campaignId } });
     });
     return toCampaignSummary(updated);
@@ -406,6 +409,14 @@ export async function advanceCampaign(
       });
 
       await persistDay(tx, campaignId, nextDayNumber, output);
+      await recordServerEvent(tx, 'sim_day_completed', campaign.userId, { sim_id: campaignId, day_index: nextDayNumber });
+      if (isFinalDay) {
+        await recordServerEvent(tx, 'run_completed', campaign.userId, {
+          sim_id: campaignId,
+          success: (finalScore ?? 0) >= 70,
+          score_band: scoreBand(finalScore ?? 0),
+        });
+      }
       return tx.campaign.findUniqueOrThrow({ where: { id: campaignId } });
     });
     return toCampaignSummary(updated);

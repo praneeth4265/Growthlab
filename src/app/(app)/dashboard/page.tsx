@@ -5,6 +5,15 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { SkillMap } from '@/components/campaign/skill-map';
 import type { SkillProgress } from '@/domain/cases/skills';
+import type { PracticeStreak } from '@/domain/retention/streak';
+
+interface CaseOfTheWeek {
+  slug: string;
+  code: string;
+  title: string;
+  nextWeekStart: string;
+  bestScore: number | null;
+}
 import {
   TrendingUp,
   ArrowRight,
@@ -21,11 +30,18 @@ export default function DashboardPage() {
   const { data: session } = useSession();
   const userName = session?.user?.name || 'there';
   const [skills, setSkills] = useState<SkillProgress[] | null>(null);
+  const [streak, setStreak] = useState<PracticeStreak | null>(null);
+  const [spotlight, setSpotlight] = useState<CaseOfTheWeek | null>(null);
 
   useEffect(() => {
     fetch('/api/progress')
       .then(res => (res.ok ? res.json() : null))
-      .then(data => data && setSkills(data.skills))
+      .then(data => {
+        if (!data) return;
+        setSkills(data.skills);
+        setStreak(data.streak);
+        setSpotlight(data.caseOfTheWeek);
+      })
       .catch(() => undefined);
   }, []);
 
@@ -145,6 +161,35 @@ export default function DashboardPage() {
           ))}
         </div>
       </div>
+
+      {(streak || spotlight) && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {spotlight && (
+            <section aria-labelledby="cotw" className="rounded-2xl bg-surface-1 border border-border-subtle p-6 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand-400">Case of the week</p>
+              <h2 id="cotw" className="text-lg font-bold text-text-primary">{spotlight.code}: {spotlight.title}</h2>
+              <p className="text-sm text-text-secondary">
+                {spotlight.bestScore === null ? 'New case every Monday.' : `Your best: ${spotlight.bestScore}/100.`}
+              </p>
+              <Link href={`/cases/${spotlight.slug}`} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-400 hover:text-brand-300">
+                {spotlight.bestScore === null ? 'Play it' : 'Play it again'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </section>
+          )}
+          {streak && (
+            <section aria-labelledby="streak" className="rounded-2xl bg-surface-1 border border-border-subtle p-6 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand-400">Practice streak</p>
+              <h2 id="streak" className="text-lg font-bold text-text-primary">
+                {streak.days} day{streak.days === 1 ? '' : 's'}
+              </h2>
+              <p className="text-sm text-text-secondary">
+                {streak.activeToday ? 'You practised today.' : 'A simulated day or a case counts as practice.'}{' '}
+                One rest day a week is free{streak.restDayUsedThisWeek ? ' (used this week)' : ''}.
+              </p>
+            </section>
+          )}
+        </div>
+      )}
 
       {skills && <SkillMap skills={skills} />}
 

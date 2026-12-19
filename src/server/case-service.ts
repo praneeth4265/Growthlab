@@ -12,6 +12,8 @@ import {
   scoreCase,
   type EvidenceTable,
 } from '../domain/cases/engine';
+import { recordServerEvent } from './tracking';
+import { scoreBand } from '../lib/tracking/events';
 import { SKILL_LABELS, type CaseAnswer, type CaseDefinition, type CaseRun } from '../domain/cases/types';
 
 // Runs are deterministic (fixed seed per case), so compute each once per server process.
@@ -107,7 +109,11 @@ export async function startOrResumeAttempt(userId: string, slug: string) {
     where: { userId, caseSlug: slug, status: 'IN_PROGRESS' },
     orderBy: { createdAt: 'desc' },
   });
-  const attempt = open ?? (await prisma.caseAttempt.create({ data: { userId, caseSlug: slug } }));
+  const attempt = open ?? (await prisma.$transaction(async tx => {
+    const created = await tx.caseAttempt.create({ data: { userId, caseSlug: slug } });
+    await recordServerEvent(tx, 'case_started', userId, { case_id: slug });
+    return created;
+  }));
   const unlocked = parseUnlocked(attempt.unlocked);
   return { attemptId: attempt.id, unlocked, minutesUsed: minutesUsed(unlocked), evidence: evidenceFor(def, unlocked) };
 }
@@ -171,17 +177,20 @@ export async function submitAttempt(userId: string, attemptId: string, body: unk
   };
   const score = scoreCase(def, answer);
 
-  const updated = await prisma.caseAttempt.updateMany({
-    where: { id: attemptId, status: 'IN_PROGRESS' },
-    data: {
-      status: 'SUBMITTED',
-      answer: JSON.stringify(answer),
-      score: score.total,
-      scoreDetail: JSON.stringify(score),
-      submittedAt: new Date(),
-    },
+  await prisma.$transaction(async tx => {
+    const updated = await tx.caseAttempt.updateMany({
+      where: { id: attemptId, status: 'IN_PROGRESS' },
+      data: {
+        status: 'SUBMITTED',
+        answer: JSON.stringify(answer),
+        score: score.total,
+        scoreDetail: JSON.stringify(score),
+        submittedAt: new Date(),
+      },
+    });
+    if (updated.count === 0) throw new ServiceError('ATTEMPT_CLOSED', 409, 'This attempt has already been submitted.');
+    await recordServerEvent(tx, 'case_completed', userId, { case_id: attempt.caseSlug, rubric_band: scoreBand(score.total) });
   });
-  if (updated.count === 0) throw new ServiceError('ATTEMPT_CLOSED', 409, 'This attempt has already been submitted.');
 
   return {
     score,

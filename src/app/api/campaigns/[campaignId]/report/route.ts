@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/server/http-errors';
 import { requireAuthUser, requireCampaignOwner } from '@/server/permissions';
 import { getCampaignReport } from '@/server/campaign-service';
 
@@ -21,12 +22,6 @@ export async function GET(
 
     return NextResponse.json(report);
   } catch (error) {
-    const msg = (error as Error).message;
-    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    if (msg === 'NOT_FOUND') return NextResponse.json({ error: 'Not found' }, { status: 404 });
-
-    console.error('Error fetching campaign report:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return errorResponse(error, 'Error in campaign report');
   }
 }

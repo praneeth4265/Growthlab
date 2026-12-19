@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { track } from '@/lib/tracking/client';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Link2 } from 'lucide-react';
@@ -68,7 +69,14 @@ export function PlannerClient() {
   const [state, setState] = useState<PlannerState>(() => decodePlannerState(searchParams, PLANNER_PRESETS.FASHION.state));
   const [copied, setCopied] = useState(false);
 
+  const tracked = useRef(false);
+
   const update = (next: PlannerState) => {
+    // Count one use per visit, on the first change.
+    if (!tracked.current) {
+      tracked.current = true;
+      track('planner_calculated', { planner_type: 'break_even_roas' });
+    }
     setState(next);
     setCopied(false);
     // Keep the URL in step so the plan can be shared. Numbers only, no personal data.

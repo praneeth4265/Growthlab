@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BreakEvenCard } from '@/components/campaign/break-even-card';
 import {
@@ -16,6 +16,19 @@ import {
   type DemoState,
 } from '@/domain/demo/demo';
 import { generateRunDebrief } from '@/domain/simulation/debrief';
+import { track } from '@/lib/tracking/client';
+
+const DEMO_ID = 'fashion_7d';
+const nowMs = () => Date.now();
+
+/** How long the demo took, in coarse buckets; "resumed" when it was started on an earlier visit. */
+function durationBucket(startedAt: number | null): string {
+  if (startedAt === null) return 'resumed';
+  const minutes = (Date.now() - startedAt) / 60_000;
+  if (minutes < 5) return 'under_5m';
+  if (minutes < 15) return '5_15m';
+  return 'over_15m';
+}
 import type { DaySnapshot } from '@/domain/simulation/types';
 
 const STORAGE_KEY = 'asli-roas-demo-v1';
@@ -65,10 +78,16 @@ export function DemoClient() {
   const [error, setError] = useState('');
   const config = useMemo(() => demoConfig(), []);
   const breakEven = useMemo(() => demoBreakEven(), []);
+  // When this visit started a fresh demo; null for a resumed one.
+  const startedAt = useRef<number | null>(null);
 
   const begin = (resume: boolean) => {
     const saved = resume ? loadSaved() : null;
     const next = saved ?? startDemo(newSeed());
+    if (!saved) {
+      startedAt.current = nowMs();
+      track('demo_started', { demo_id: DEMO_ID });
+    }
     setState(next);
     save(next);
   };
@@ -77,6 +96,12 @@ export function DemoClient() {
     if (!state) return;
     try {
       const next = advanceDemo(state, decision);
+      if (isDemoFinished(next) && !isDemoFinished(state)) {
+        track('demo_completed', {
+          demo_id: DEMO_ID,
+          duration_bucket: durationBucket(startedAt.current),
+        });
+      }
       setState(next);
       save(next);
       setError('');

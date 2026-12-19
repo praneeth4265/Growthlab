@@ -1,38 +1,61 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { TrendingUp, Mail, Lock, User, ArrowRight, AlertCircle } from 'lucide-react';
 import { safeCallbackPath } from '@/lib/safe-redirect';
+import { isAdultFromDob } from '@/lib/age';
+import { mirrorServerEvent } from '@/lib/tracking/client';
+import { GoogleButton } from '@/components/auth/google-button';
+import { Turnstile, turnstileRequired } from '@/components/auth/turnstile';
 
 export default function SignUpPage() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [dob, setDob] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const onToken = useCallback((t: string) => setTurnstileToken(t), []);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    // The age is worked out here; the date of birth never leaves the browser.
+    const adult = isAdultFromDob(dob, new Date());
+    if (adult === null) {
+      setError('Enter a valid date of birth.');
+      return;
+    }
+    if (!adult) {
+      setError('Asli ROAS Lab is for people aged 18 and over, so we cannot create an account for you.');
+      return;
+    }
+    if (turnstileRequired && !turnstileToken) {
+      setError('Please complete the security check.');
+      return;
+    }
     setLoading(true);
 
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ name, email, password, isAdult: true, ...(turnstileToken ? { turnstileToken } : {}) }),
       });
 
+      const data = await res.json();
       if (!res.ok) {
-        const data = await res.json();
         setError(data.error || 'Registration failed');
         setLoading(false);
         return;
       }
+      mirrorServerEvent('sign_up', data.eventId, { method: 'credentials' }, Boolean(data.metaEvent));
 
       // Auto sign-in after registration
       const result = await signIn('credentials', {
@@ -80,6 +103,10 @@ export default function SignUpPage() {
               {error}
             </div>
           )}
+
+          <div className="space-y-5 mb-5">
+            <GoogleButton />
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
@@ -136,6 +163,31 @@ export default function SignUpPage() {
                 />
               </div>
             </div>
+
+            <div>
+              <label htmlFor="dob" className="block text-sm font-medium text-text-secondary mb-1.5">
+                Date of birth
+              </label>
+              <input
+                id="dob"
+                type="date"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                required
+                aria-describedby="dob-help"
+                className="w-full rounded-xl bg-surface-2 border border-border-subtle px-4 py-3 text-sm text-text-primary focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-all"
+              />
+              <p id="dob-help" className="text-xs text-text-tertiary mt-1.5">
+                You must be 18 or older. We only check it here: your date of birth is not sent or stored.
+              </p>
+            </div>
+
+            <Turnstile onToken={onToken} />
+
+            <p className="text-xs text-text-tertiary">
+              By creating an account you agree to how we handle your data, set out in the{' '}
+              <Link href="/privacy" className="underline hover:text-text-primary">privacy notice</Link>.
+            </p>
 
             <button
               type="submit"

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { PublicHeader } from '@/components/shared/public-header';
 import { ModelledLabel } from '@/components/shared/modelled-label';
 import { getShareSummary } from '@/server/campaign-service';
+import { TrackOnMount } from '@/components/shared/track-on-mount';
 
 const inr = (n: number) => `${n < 0 ? '−' : ''}₹${Math.abs(Math.round(n)).toLocaleString('en-IN')}`;
 
@@ -25,6 +26,7 @@ export default async function SharePage({ params }: { params: Promise<{ campaign
   return (
     <div className="min-h-screen bg-surface-0 text-text-primary">
       <PublicHeader />
+      <TrackOnMount name="share_card_viewed" params={{ content_type: 'run', item_id: campaignId }} />
       <main className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6">
         <p className="text-xs font-semibold text-brand-400 uppercase tracking-wider">A finished 14-day run</p>
         <h1 className="text-2xl sm:text-3xl font-extrabold">{s.briefTitle}</h1>

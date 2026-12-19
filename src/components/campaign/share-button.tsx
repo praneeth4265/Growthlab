@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Share2 } from 'lucide-react';
+import { track } from '@/lib/tracking/client';
 
 /** Share a finished run: a public link with totals only and a preview image. */
 export function ShareButton({ campaignId }: { campaignId: string }) {
@@ -12,9 +13,11 @@ export function ShareButton({ campaignId }: { campaignId: string }) {
     try {
       if (navigator.share) {
         await navigator.share({ title: 'My paid-ads simulation run', text: 'Can you beat my profit on this brief?', url });
+        track('share_card_created', { method: 'native', content_type: 'run', item_id: campaignId });
         return;
       }
       await navigator.clipboard.writeText(url);
+      track('share_card_created', { method: 'copy', content_type: 'run', item_id: campaignId });
       setStatus('copied');
     } catch (e) {
       // Closing the share sheet is not an error worth showing.

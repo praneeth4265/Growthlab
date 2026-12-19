@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { enforceRateLimit } from '@/server/rate-limit';
 import { requireAuthUser } from '@/server/permissions';
 import { startOrResumeAttempt } from '@/server/case-service';
 import { errorResponse } from '@/server/http-errors';
@@ -10,6 +11,7 @@ export async function POST(
 ) {
   try {
     const user = await requireAuthUser();
+    await enforceRateLimit(`case-attempt:${user.id}`, 60, 3600);
     const { slug } = await params;
     return NextResponse.json(await startOrResumeAttempt(user.id, slug));
   } catch (error) {

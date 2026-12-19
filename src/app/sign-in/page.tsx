@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { TrendingUp, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import { safeCallbackPath } from '@/lib/safe-redirect';
+import { GoogleButton } from '@/components/auth/google-button';
 
 export default function SignInPage() {
   const router = useRouter();
@@ -68,6 +69,10 @@ export default function SignInPage() {
               {error}
             </div>
           )}
+
+          <div className="space-y-5 mb-5">
+            <GoogleButton />
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>

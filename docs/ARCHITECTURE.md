@@ -86,6 +86,19 @@ Industry presets are generic (FASHION, SKINCARE, EDTECH, FITNESS, RESTAURANT). N
 - New events: festive CPM spike, pixel break, Tier 3 RTO surge (templates in `d2c.ts`).
 - `CampaignDay.d2c` stores the store view; the command centre shows it next to the ads dashboard.
 
+## Status after Week 3 (accounts, consent, tracking, retention)
+
+- **Accounts.** `User.isAdult` is the only age data: the browser works out 18+ from the date of birth and sends `isAdult: true`; the server rejects anything else. Google sign-in (only when `GOOGLE_CLIENT_ID/SECRET` are set) creates accounts with `isAdult: false`; `requireAuthUser` returns 403 `AGE_REQUIRED` and the app layout sends them to `/confirm-age`. Under 18 deletes the account. A first Google sign-in on an existing email clears any password set before Google proved ownership. Roles: USER, TRAINER (anyone who creates a batch), ADMIN.
+- **Batches.** `Batch` with a 6-character code (no look-alike characters) and `/join/[code]`. Trainers see totals only (members, runs completed, cases passed), never a roster.
+- **Consent.** `alr_consent` cookie (version, analytics, ads, time), set in the browser by `ConsentManager`; every choice is also appended to `ConsentRecord` and, when signed in, stored on `User`. Ads measurement is offered only after ticking "I am 18 or older". GTM loads only after analytics consent (basic mode, consent defaults then update); the Pixel loads only after ads consent; Vercel Analytics only after analytics consent. Withdrawing reloads the page so no tags stay loaded. Bumping `CONSENT_VERSION` asks everyone again.
+- **Event log.** `TrackingEvent` is the source of truth: 15 names in `src/lib/tracking/events.ts`, whitelisted parameters only (no personal data, scores are banded, no ₹ values). Server events are written inside the same transaction as the action (run start, each simulated day, run end, case start and submit, batch create and join). Browser events (demo, planner, share) go through `/api/events` only with consent. `id` is the `event_id` shared with GA4 (dataLayer) and Meta (Pixel `eventID` and Conversions API `event_id`).
+- **Conversions API.** `DemoCompleted` and `CompleteRegistration` only, only for adults with ads consent, sent after the response with `after()`; result stored in `metaStatus`. Sends IP, user agent, fbp/fbc and a hashed id; no values. Week 4 moves sending to an outbox.
+- **First touch.** `src/proxy.ts` saves UTM tags, invite code and referring host once in `alr_ft` (90 days, no identifiers); sign-up copies it to `User.firstTouch` and records `invite_accepted` when the code matches someone's invite.
+- **Abuse limits.** `RateLimit` table (fixed windows, keyed by a hash of the IP or the user id) on sign-up, sign-in, consent, events, batch create/join/lookup, run create/replay, day advance and case attempts. Turnstile on sign-up when its keys are set.
+- **Retention.** `src/domain/retention/`: India-time day keys (pure civil-date arithmetic), the practice streak (one free rest day per Monday–Sunday week, today never breaks it) and the case of the week (rotates in catalogue order from Monday 5 January 2026). Both show on the dashboard. The weekly email (`/api/cron/case-of-the-week`, Vercel cron Monday 09:00 IST) goes only to opted-in adults and only while `EMAIL_OUTREACH_ENABLED=true`; unsubscribe links are HMAC-signed and need a button press.
+- **Privacy.** `/privacy` itemises data, purposes, basis, processors and retention, with grievance contact (`NEXT_PUBLIC_CONTACT_EMAIL`). `/settings` has cookie choices, the email opt-in, the invite link and account deletion (event and consent rows are kept without the user id).
+- New env keys and setup outside the code: `docs/ENV-KEYS.md`.
+
 ## Baseline health (Milestone 0)
 
 - `npm test`: 2 files, 8 tests, all passing (`tests/unit/simulation/engine.test.ts`, `tests/unit/server/permissions.test.ts`).
