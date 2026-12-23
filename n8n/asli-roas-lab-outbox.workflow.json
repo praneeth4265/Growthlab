@@ -394,7 +394,7 @@
         500
       ],
       "parameters": {
-        "jsCode": "// Claude returns the extraction as JSON text in the first content block.\nconst res = $input.first().json;\nif (res.stop_reason !== 'end_turn') return [{ json: { enrichment: { extraction_failed: true } } }];\nconst data = JSON.parse(res.content.find(b => b.type === 'text').text);\nreturn [{ json: { enrichment: { ...data, source: 'website_ai' } } }];"
+        "jsCode": "// Claude returns the extraction as JSON text in the first content block.\nconst res = $input.first().json;\nif (res.stop_reason !== 'end_turn') return [{ json: { enrichment: { extraction_failed: true } } }];\nconst block = (res.content || []).find(b => b.type === 'text');\nif (!block) return [{ json: { enrichment: { extraction_failed: true } } }];\nlet data;\ntry { data = JSON.parse(block.text); } catch (e) { return [{ json: { enrichment: { extraction_failed: true } } }]; }\nreturn [{ json: { enrichment: { ...data, source: 'website_ai' } } }];"
       }
     },
     {
