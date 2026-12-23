@@ -2,6 +2,8 @@
 
 ## Project notes
 
+**Start here:** `docs/HANDOFF.md` has the current state, past decisions, how the owner likes to work, and what comes next. Keep it up to date.
+
 ### Stack
 - Next.js 16.2, React 19.2, Prisma 7.9 (SQLite locally via better-sqlite3; Turso/libSQL in production via @prisma/adapter-libsql), next-auth v4 (credentials), Zod 4, Recharts 3, Tailwind 4, Vitest 4.
 - Read `node_modules/next/dist/docs/` before writing Next.js code. Check Prisma 7 and Zod 4 types or docs when unsure. Do not guess APIs.
