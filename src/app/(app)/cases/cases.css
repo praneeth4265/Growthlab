@@ -1,0 +1,69 @@
+/* Hallmark v2.0.0 · theme: custom · idea: "one in nine came back" · vibe: "a bone-white shop wall, bottle green ink, one vermilion return" · paper: bone, paper, haldi, celadon, blush · display+body: Anek Latin (Ek Type) · posture: light, committed colour blocks · signature: a spiral of twelve campaign posters */
+.ui .cases-page h1 { font-size: clamp(2.5rem, 6vw, 5.5rem); max-width: 14ch; }
+.cases-page > h1 + p { margin-top: 1.25rem; max-width: 42rem; font-size: 1.1875rem; }
+.cases-page > p + p { margin-top: 2rem; }
+.cases-page section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); gap: 1.5rem clamp(1.5rem, 4vw, 4rem); padding-top: 1.5rem; margin-top: clamp(2rem, 4vw, 3rem); border-top: 1px solid var(--color-line); }
+.ui .cases-page h2 { font-size: 1.5rem; letter-spacing: -0.025em; line-height: 1.1; }
+.cases-page section > div p { margin-top: 0.4rem; color: var(--color-ink-soft); font-variant-numeric: tabular-nums; }
+.cases-page ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
+.cases-page li { perspective: 900px; }
+.cases-page li a { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 0.75rem; min-height: 14.5rem; padding: 1.25rem; border-radius: 6px; background: var(--color-celadon); transform-origin: bottom; transition: transform 420ms linear(0, 0.5 18%, 1.1 40%, 0.98 62%, 1); }
+/* A file leaning back in its drawer; done ones are stamped solid */
+.cases-page li a:hover { transform: rotateX(-14deg) translateY(-4px); }
+.cases-page li a:active { transform: rotateX(4deg); transition-duration: 80ms; }
+.cases-page section:nth-of-type(even) li a { background: var(--color-blush); }
+.cases-page section:nth-of-type(3n) li a { background: var(--color-haldi); }
+.cases-page li a[data-done='true'] { background: var(--color-bottle) !important; color: var(--color-paper); }
+.case-number { font-size: 4rem; font-weight: 750; letter-spacing: -0.06em; line-height: 0.75; font-variant-numeric: tabular-nums; padding-top: 0.4rem; }
+.ui .cases-page h3 { font-size: 1.375rem; letter-spacing: -0.02em; line-height: 1.1; align-self: end; }
+
+.case-head { background: var(--color-celadon); padding: clamp(1.75rem, 4vw, 3.5rem) var(--gutter); }
+.ui .case-head h1 { font-size: clamp(2.25rem, 5vw, 4.5rem); max-width: 18ch; }
+.ui .case-head p { margin-top: 1.25rem; max-width: 50rem; font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); line-height: 1.42; }
+.case-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(21rem, 1fr); gap: 2.5rem clamp(2rem, 4vw, 4rem); padding: clamp(2rem, 4vw, 3.5rem) var(--gutter) 4rem; align-items: start; }
+.ui .case-body h2 { font-size: clamp(1.75rem, 2.8vw, 2.5rem); }
+.case-clock { display: grid; gap: 0.5rem; }
+.case-clock p { font-variant-numeric: tabular-nums; }
+.case-clock div { display: flex; gap: 4px; }
+.case-clock i { flex: 1; height: 1rem; border-radius: 2px; background: var(--color-bottle); transform-origin: bottom; transition: transform 380ms linear(0, 1.15 45%, 0.95 70%, 1), background-color 200ms; }
+.case-clock i[data-spent='true'] { background: var(--color-line); transform: scaleY(0.35); }
+.case-files { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 0.625rem; }
+.case-files > li { min-width: 0; }
+.case-files button { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.1rem 1rem; min-height: 3.5rem; padding: 0.6rem 1.125rem; border-radius: 6px; background: var(--color-haldi-light); text-align: left; transition: transform 200ms var(--ease), background-color 160ms; }
+.case-files button:hover:not(:disabled) { background: var(--color-haldi); transform: translateX(6px); }
+.case-files button:disabled { background: var(--color-line-soft); color: var(--color-ink-soft); cursor: not-allowed; }
+.case-files li[data-open='true'] { background: var(--color-paper); border-radius: 6px; padding: 1.125rem; transform-origin: top; animation: unfold 520ms linear(0, 0.45 20%, 1.02 48%, 0.99 70%, 1) backwards; }
+@keyframes unfold { from { transform: perspective(900px) rotateX(-55deg); opacity: 0.2; } }
+.ui .case-files h3 { font-size: 1.1875rem; letter-spacing: -0.015em; }
+.case-files li > p { margin-top: 0.75rem; font-size: 0.9375rem; color: var(--color-ink-soft); }
+.case-table { overflow-x: auto; margin-top: 0.75rem; }
+.case-table table { width: 100%; border-collapse: collapse; font-size: 1rem; font-variant-numeric: tabular-nums; text-align: left; }
+.case-table :is(th, td) { padding: 0.4rem 1.25rem 0.4rem 0; white-space: nowrap; border-bottom: 1px solid var(--color-line); }
+.case-table th { font-weight: 650; border-bottom: 2px solid var(--color-ink); }
+.case-table tr:last-child td { border-bottom: 0; }
+
+.case-sheet { max-height: calc(100svh - 6.5rem); overflow-y: auto; }
+.case-sheet > fieldset + fieldset { margin-top: 1.75rem; }
+.case-sheet > fieldset > p { margin: -0.4rem 0 0.75rem; font-size: 1rem; color: var(--color-ink-soft); }
+.case-sheet .desk-row label { align-items: flex-start; padding: 0.7rem 0; line-height: 1.35; }
+.case-sheet input[type='checkbox'] { border-radius: 4px; }
+.case-sheet input[type='checkbox']::before { border-radius: 1px; }
+.case-sheet .desk-more { gap: 0; padding: 0 0 0.75rem 2rem; }
+.case-sheet .desk-more legend { font-size: 1rem; font-weight: 550; letter-spacing: 0; padding: 0; }
+.case-sheet .desk-more label { font-weight: 450; padding: 0.55rem 0; min-height: 2.75rem; font-size: 1rem; }
+.case-why { display: grid; gap: 0.4rem; margin-top: 1.75rem; }
+.case-why input { min-height: 3rem; padding: 0 0.875rem; border-radius: 5px; background: var(--color-bone); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+.case-why small { font-size: 0.9375rem; color: var(--color-ink-soft); }
+.case-sheet details { margin-top: 1.25rem; font-size: 1rem; }
+.case-sheet summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 0.25em; }
+.case-sheet details ul { margin: 0; padding-left: 1.1rem; list-style: square; display: grid; gap: 0.4rem; }
+.ui .case-reveal { font-size: 1.375rem; line-height: 1.4; color: var(--color-ink); }
+.case-reveal + p { margin-top: 1rem; }
+.report-body .case-answer { padding-left: 1.125rem !important; border-top: 0 !important; border-left: 0.5rem solid var(--color-line); margin-bottom: 0.75rem; }
+.report-body .case-answer[data-good='true'] { border-left-color: var(--color-bottle); }
+.report-body .case-answer[data-bad='true'] { border-left-color: var(--color-vermilion); }
+.case-answer p:last-child { color: var(--color-ink-soft); }
+@media (max-width: 60rem) {
+  .cases-page section, .case-body { grid-template-columns: minmax(0, 1fr); }
+  .case-sheet { max-height: none; }
+}

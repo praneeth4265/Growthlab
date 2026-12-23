@@ -1,25 +1,33 @@
-/* Hallmark v2.0.0 · theme: custom · idea: "the page is one shipment, and one parcel in it came back" · vibe: "post-office red, cartons, a plain bill" · paper: post red, label white, kraft · display+body: Anek Latin (Ek Type) · posture: committed colour blocks · signature: nine parcels you can flick, one is a return */
+/* Hallmark v2.0.0 · theme: custom · idea: "one in nine came back" · vibe: "a bone-white shop wall, bottle green ink, one vermilion return" · paper: bone, paper, haldi, celadon, blush · display+body: Anek Latin (Ek Type) · posture: light, committed colour blocks · signature: a spiral of twelve campaign posters */
 /* Shared by the home page (.home) and every rebuilt screen (.ui): colours, headings and controls. */
 :root {
-  --color-red: oklch(0.52 0.2 27);
-  --color-red-deep: oklch(0.33 0.125 25);
-  --color-label: oklch(0.985 0.002 60);
-  --color-kraft: oklch(0.76 0.078 68);
-  --color-kraft-deep: oklch(0.55 0.075 62);
-  --color-ink: oklch(0.2 0.018 45);
-  --color-ink-soft: oklch(0.4 0.02 45);
-  --color-line: oklch(0.2 0.018 45 / 0.16);
-  --color-shade: oklch(0.2 0.03 45);
-  --color-line-soft: oklch(0.2 0.018 45 / 0.06);
-  --color-bar-tax: oklch(0.72 0.012 60);
-  --color-kraft-light: oklch(0.86 0.05 75);
-  --color-cast: oklch(0.2 0.03 45 / 0.3);
-  --color-draw-mid: oklch(0.5 0.02 45);
-  --color-draw-low: oklch(0.8 0.01 60);
-  --color-draw-kraft-mid: oklch(0.4 0.04 55);
-  --color-draw-kraft-low: oklch(0.6 0.06 62);
-  --color-profit: oklch(0.36 0.075 155);
-  --color-profit-bright: oklch(0.78 0.13 152);
+  /* Grounds */
+  --color-bone: oklch(0.945 0.02 92);
+  --color-paper: oklch(0.982 0.009 95);
+  --color-haldi: oklch(0.83 0.13 86);
+  --color-haldi-light: oklch(0.925 0.055 91);
+  --color-celadon: oklch(0.86 0.045 165);
+  --color-blush: oklch(0.875 0.05 42);
+  /* Bottle green writes and acts */
+  --color-ink: oklch(0.27 0.05 165);
+  --color-ink-soft: oklch(0.42 0.035 165);
+  --color-bottle: oklch(0.37 0.072 163);
+  --color-bottle-lit: oklch(0.52 0.08 162);
+  --color-bottle-deep: oklch(0.25 0.05 165);
+  /* Vermilion is a return, or money lost. The deep one is for text. */
+  --color-vermilion: oklch(0.61 0.215 32);
+  --color-vermilion-deep: oklch(0.49 0.185 31);
+  --color-vermilion-lit: oklch(0.74 0.15 38);
+  --color-haldi-deep: oklch(0.62 0.115 76);
+  --color-line: oklch(0.27 0.05 165 / 0.17);
+  --color-line-soft: oklch(0.27 0.05 165 / 0.065);
+  --color-shade: oklch(0.24 0.045 165);
+  --color-cast: oklch(0.24 0.045 165 / 0.28);
+  --color-bar-tax: oklch(0.72 0.03 165);
+  --color-draw-mid: oklch(0.5 0.045 165);
+  --color-draw-low: oklch(0.8 0.025 165);
+  --color-draw-tint-mid: oklch(0.42 0.05 165);
+  --color-draw-tint-low: oklch(0.66 0.045 165);
 }
 
 .ui { --gutter: clamp(1.25rem, 4vw, 4rem); font-size: 1.0625rem; line-height: 1.5; font-synthesis: none; -webkit-font-smoothing: antialiased; }
@@ -36,30 +44,30 @@
 }
 :is(.home, .ui) .btn:hover { transform: translateY(-3px); }
 :is(.home, .ui) .btn:active { transform: translateY(1px) scale(0.985); transition-duration: 60ms; }
-:is(.home, .ui) .btn-label { background: var(--color-label); color: var(--color-ink); }
-:is(.home, .ui) .btn-ink { background: var(--color-ink); color: var(--color-label); }
-:is(.home, .ui) .link-on-red { color: var(--color-label); font-weight: 550; text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; min-height: 2.75rem; display: inline-flex; align-items: center; }
-:is(.home, .ui) .link-on-red:hover { text-decoration-thickness: 3px; }
+:is(.home, .ui) .btn-label { background: var(--color-paper); color: var(--color-ink); }
+:is(.home, .ui) .btn-ink { background: var(--color-ink); color: var(--color-paper); }
+:is(.home, .ui) .link { font-weight: 550; text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; min-height: 2.75rem; display: inline-flex; align-items: center; }
+:is(.home, .ui) .link:hover { text-decoration-thickness: 3px; }
 
 
 :is(.home, .ui) .btn:disabled { opacity: 0.45; transform: none; cursor: not-allowed; }
 .ui .btn-line { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
 
 /* App frame */
-.frame { min-height: 100svh; display: flex; flex-direction: column; background: var(--color-surface-0); color: var(--color-ink); }
-.bar { position: sticky; top: 0; z-index: 40; background: var(--color-label); border-bottom: 1px solid var(--color-line); }
+.frame { min-height: 100svh; display: flex; flex-direction: column; background: var(--color-bone); color: var(--color-ink); }
+.bar { position: sticky; top: 0; z-index: 40; background: var(--color-paper); border-bottom: 1px solid var(--color-line); }
 .bar > div { display: flex; align-items: center; gap: 0.25rem 1.75rem; min-height: 4rem; padding-inline: var(--gutter); }
 .bar .wordmark { font-weight: 800; font-stretch: 120%; font-size: 1.25rem; letter-spacing: -0.03em; margin-right: 0.75rem; }
 .bar a, .bar summary { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 550; cursor: pointer; }
 .bar nav { display: flex; gap: 1.75rem; }
 .bar nav a { position: relative; }
-.bar nav a[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -0.625rem; height: 4px; background: var(--color-red); }
+.bar nav a[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -0.625rem; height: 4px; background: var(--color-vermilion); }
 .bar nav a:hover { text-decoration: underline; text-underline-offset: 0.35em; }
 .bar details { position: relative; margin-left: auto; }
 .bar summary { list-style: none; gap: 0.5rem; }
 .bar summary::-webkit-details-marker { display: none; }
 .bar summary::after { content: ''; width: 0.5rem; height: 0.5rem; border-right: 2px solid; border-bottom: 2px solid; transform: translateY(-2px) rotate(45deg); }
-.bar .menu { position: absolute; right: 0; top: calc(100% + 0.5rem); min-width: 15rem; padding: 0.5rem; background: var(--color-label); border-radius: 8px; box-shadow: 0 12px 32px var(--color-cast); display: grid; }
+.bar .menu { position: absolute; right: 0; top: calc(100% + 0.5rem); min-width: 15rem; padding: 0.5rem; background: var(--color-paper); border-radius: 8px; box-shadow: 0 12px 32px var(--color-cast); display: grid; }
 .bar .menu a, .bar .menu button { display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; border-radius: 4px; font-weight: 550; text-align: left; }
 .bar .menu a:hover, .bar .menu button:hover { background: var(--color-line-soft); }
 .bar .menu hr { border: 0; border-top: 1px solid var(--color-line); margin: 0.5rem 0.75rem; }
@@ -74,11 +82,11 @@
 
 /* Astryx controls wear this site's colours. Its stylesheet sets these on :root inside a layer, so these win. */
 :root {
-  --color-accent: var(--color-ink); --color-on-accent: var(--color-label); --color-text-accent: var(--color-ink); --color-icon-accent: var(--color-ink); --color-accent-muted: var(--color-line-soft);
-  --color-text-primary: oklch(0.2 0.018 45); --color-text-secondary: oklch(0.38 0.018 45); --color-text-disabled: oklch(0.49 0.018 45);
-  --color-background-surface: var(--color-label); --color-background-card: var(--color-label); --color-background-popover: var(--color-label); --color-background-body: var(--color-label);
-  --color-background-muted: oklch(0.915 0.01 65); --color-neutral: oklch(0.915 0.01 65); --color-overlay: oklch(0.2 0.03 45 / 0.55); --color-overlay-hover: var(--color-line-soft); --color-overlay-pressed: var(--color-line);
-  --color-success: oklch(0.47 0.115 152); --color-warning: oklch(0.52 0.11 65); --color-error: var(--color-red); --color-border: var(--color-line); --color-border-emphasized: var(--color-line); --color-border-control: var(--color-ink);
+  --color-accent: var(--color-ink); --color-on-accent: var(--color-paper); --color-text-accent: var(--color-ink); --color-icon-accent: var(--color-ink); --color-accent-muted: var(--color-line-soft);
+  --color-text-primary: oklch(0.27 0.05 165); --color-text-secondary: oklch(0.42 0.035 165); --color-text-disabled: oklch(0.5 0.03 165);
+  --color-background-surface: var(--color-paper); --color-background-card: var(--color-paper); --color-background-popover: var(--color-paper); --color-background-body: var(--color-paper);
+  --color-background-muted: oklch(0.9 0.026 95); --color-neutral: oklch(0.9 0.026 95); --color-overlay: oklch(0.24 0.045 165 / 0.55); --color-overlay-hover: var(--color-line-soft); --color-overlay-pressed: var(--color-line);
+  --color-success: oklch(0.45 0.1 158); --color-warning: oklch(0.5 0.105 72); --color-error: var(--color-vermilion); --color-border: var(--color-line); --color-border-emphasized: var(--color-line); --color-border-control: var(--color-ink);
   --radius-inner: 3px; --radius-element: 5px; --radius-container: 8px;
   --font-family-body: var(--font-anek); --font-family-heading: var(--font-anek); --font-size-base: 1rem; --focus-outline-width: 3px;
 }
@@ -86,4 +94,4 @@
 .bar details.only-small { display: none; }
 @media (max-width: 52rem) { .bar details.only-small { display: block; } .bar .bar-go { margin-left: 0; } }
 .ui dialog h2 { font-size: 1.5rem; line-height: 1.15; margin-bottom: 0.5rem; }
-::selection { background: var(--color-ink); color: var(--color-label); }
+::selection { background: var(--color-ink); color: var(--color-paper); }

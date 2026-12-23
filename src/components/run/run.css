@@ -1,5 +1,5 @@
-/* Hallmark v2.0.0 · theme: custom · idea: "the page is one shipment, and one parcel in it came back" · vibe: "post-office red, cartons, a plain bill" · paper: post red, label white, kraft · display+body: Anek Latin (Ek Type) · posture: committed colour blocks · signature: nine parcels you can flick, one is a return */
-.run-top { background: var(--color-kraft); padding: clamp(1.5rem, 3vw, 2.5rem) var(--gutter) 1.25rem; }
+/* Hallmark v2.0.0 · theme: custom · idea: "one in nine came back" · vibe: "a bone-white shop wall, bottle green ink, one vermilion return" · paper: bone, paper, haldi, celadon, blush · display+body: Anek Latin (Ek Type) · posture: light, committed colour blocks · signature: a spiral of twelve campaign posters */
+.run-top { background: var(--color-haldi); padding: clamp(1.5rem, 3vw, 2.5rem) var(--gutter) 1.25rem; }
 .run-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; }
 .ui .run-head h1 { font-size: clamp(1.375rem, 2vw, 1.75rem); letter-spacing: -0.02em; line-height: 1.1; }
 .run-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -8,8 +8,8 @@
 .run-money strong { display: block; font-size: clamp(3.75rem, 10.5vw, 9rem); font-weight: 750; letter-spacing: -0.06em; line-height: 0.86; font-variant-numeric: tabular-nums; }
 .run-money span { display: block; margin-top: 0.75rem; font-size: 1.1875rem; }
 .run-money > p + p { font-size: 1.1875rem; font-variant-numeric: tabular-nums; }
-.run [data-loss='true']:not(button) { color: var(--color-red); }
-.run-top [data-loss='true']:not(button) { color: var(--color-red-deep); }
+.run [data-loss='true']:not(button) { color: var(--color-vermilion); }
+.run-top [data-loss='true']:not(button) { color: var(--color-vermilion-deep); }
 .ui .run-metric { margin-top: 2.25rem; }
 .run-metric b { font-weight: 700; }
 
@@ -22,14 +22,14 @@
 .track-plot b { position: absolute; left: 0; right: 0; top: calc(100% + 0.6rem); text-align: center; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.75rem; border-radius: 4px; }
 .track-empty b { font-weight: 450; }
 .track-empty::before { content: ''; position: absolute; inset: 0; background: var(--color-line-soft); border-radius: 2px; }
-.track-plot button[aria-pressed='true'] b { background: var(--color-ink); color: var(--color-label); }
-.track-plot button:hover:not([aria-pressed='true']) b { background: var(--color-kraft-light); }
+.track-plot button[aria-pressed='true'] b { background: var(--color-ink); color: var(--color-paper); }
+.track-plot button:hover:not([aria-pressed='true']) b { background: var(--color-haldi-light); }
 .track-plot i { position: absolute; left: 0; right: 0; min-height: 3px; background: var(--color-ink); border-radius: 1px; transform-origin: bottom;
   animation: rise 480ms linear(0, 0.62 12%, 1.12 28%, 1.03 40%, 0.98 55%, 1) backwards;
   transition: transform 420ms linear(0, 0.62 12%, 1.16 28%, 1.05 40%, 0.96 55%, 1.01 72%, 1); }
 .track-plot i::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--lift); background: var(--lit, var(--color-draw-mid)); transform: skewX(-45deg); transform-origin: bottom left; }
 .track-plot i::after { content: ''; position: absolute; left: 100%; top: 0; bottom: 0; width: var(--lift); background: var(--side, var(--color-ink-soft)); transform: skewY(-45deg); transform-origin: left bottom; }
-.track-plot button[data-loss='true'] i { background: var(--color-red); transform-origin: top; --side: var(--color-red-deep); --lit: color-mix(in oklab, var(--color-red), var(--color-label) 28%); }
+.track-plot button[data-loss='true'] i { background: var(--color-vermilion); transform-origin: top; --side: var(--color-vermilion-deep); --lit: color-mix(in oklab, var(--color-vermilion), var(--color-paper) 28%); }
 /* Pressed, a block gives; let go, it springs back */
 .track-plot button:active i { transform: scaleY(0.82) scaleX(1.05); transition-duration: 70ms; }
 .track-plot em { position: absolute; left: 50%; transform: translateX(-50%); padding: calc(var(--lift) + 0.3rem) 0; font-style: normal; font-weight: 700; font-size: 1.1875rem; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 3; }
@@ -81,7 +81,7 @@
 .run-scroll :is(th, td):last-child { padding-right: 0; }
 
 /* The decision: a shipping label you fill in */
-.desk { position: sticky; top: 5.25rem; background: var(--color-label); border-radius: 6px; border-top: 0.875rem solid var(--color-ink); padding: 1.25rem 1.5rem 1.5rem; box-shadow: 0 10px 28px -12px var(--color-cast); }
+.desk { position: sticky; top: 5.25rem; background: var(--color-paper); border-radius: 6px; border-top: 0.875rem solid var(--color-ink); padding: 1.25rem 1.5rem 1.5rem; box-shadow: 0 10px 28px -12px var(--color-cast); }
 .desk fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .desk legend { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; padding: 0 0 0.75rem; text-wrap: balance; }
 .desk-row { border-top: 1px solid var(--color-line); }
@@ -118,7 +118,7 @@
 .even > div + div strong { color: var(--color-ink-soft); font-weight: 450; }
 .even > div p { margin-top: 0.9rem; font-size: 1.1875rem; max-width: 22rem; }
 .even > p { grid-column: 1 / -1; max-width: 46rem; font-size: 1.1875rem; }
-.brief-head { background: var(--color-kraft); padding: clamp(2rem, 5vw, 4rem) var(--gutter) clamp(2.5rem, 6vw, 5rem); }
+.brief-head { background: var(--color-haldi); padding: clamp(2rem, 5vw, 4rem) var(--gutter) clamp(2.5rem, 6vw, 5rem); }
 .ui .brief-head h1 { font-size: clamp(2.25rem, 5vw, 4.5rem); max-width: 16ch; }
 .brief-head .even { margin-top: clamp(2.5rem, 5vw, 4rem); }
 .brief-body { padding: clamp(2rem, 4vw, 3.5rem) var(--gutter) 4rem; display: grid; gap: 2.5rem; }
@@ -127,7 +127,7 @@
 .brief-body dt { color: var(--color-ink-soft); }
 .brief-body dd { margin: 0; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .brief-go { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; }
-.ui .run-alert { padding: 0.9rem var(--gutter); background: var(--color-red-deep); color: var(--color-label); font-weight: 600; }
+.ui .run-alert { padding: 0.9rem var(--gutter); background: var(--color-vermilion-deep); color: var(--color-paper); font-weight: 600; }
 .ui .run-wait { padding: 5rem var(--gutter); font-size: 1.375rem; }
 .ui .demo-lead { max-width: 44rem; font-size: clamp(1.25rem, 1.8vw, 1.5rem); line-height: 1.4; }
 .brief-go > a:not(.btn) { text-decoration: underline; text-underline-offset: 0.25em; min-height: 2.75rem; display: inline-flex; align-items: center; }

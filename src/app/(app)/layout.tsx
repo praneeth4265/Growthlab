@@ -26,7 +26,7 @@ const ADMIN = [
 ];
 
 /** Screens that paint edge to edge and set their own spacing. */
-const FULL_BLEED = [/^\/scenarios$/, /^\/campaigns\/(?!new$)[^/]+(\/briefing)?$/];
+const FULL_BLEED = [/^\/scenarios$/, /^\/campaigns\/(?!new$)[^/]+(\/(briefing|report))?$/, /^\/cases\/[^/]+$/];
 
 function Frame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

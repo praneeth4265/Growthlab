@@ -1,4 +1,4 @@
-/* Hallmark v2.0.0 · theme: custom · idea: "the page is one shipment, and one parcel in it came back" · vibe: "post-office red, cartons, a plain bill" · paper: post red, label white, kraft · display+body: Anek Latin (Ek Type) · posture: committed colour blocks · signature: nine parcels you can flick, one is a return */
+/* Hallmark v2.0.0 · theme: custom · idea: "one in nine came back" · vibe: "a bone-white shop wall, bottle green ink, one vermilion return" · paper: bone, paper, haldi, celadon, blush · display+body: Anek Latin (Ek Type) · posture: light, committed colour blocks · signature: a spiral of twelve campaign posters */
 .runs header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
 .ui .runs h1 { font-size: clamp(2.5rem, 5vw, 4.5rem); }
 .runs > p { margin-top: 2rem; }
@@ -11,7 +11,7 @@
 .runs li:not([data-live='true']) h2 { font-weight: 500; }
 .runs-days { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; height: 1.75rem; }
 .runs-days i { background: var(--color-line-soft); border-radius: 1px; transform-origin: bottom; transition: transform 420ms linear(0, 0.62 12%, 1.16 28%, 1.05 40%, 0.96 55%, 1.01 72%, 1); }
-.runs-days i[data-done='true'] { background: var(--color-kraft-deep); }
+.runs-days i[data-done='true'] { background: var(--color-haldi-deep); }
 .runs li[data-live='true'] .runs-days i[data-done='true'] { background: var(--color-ink); }
 .runs a:hover .runs-days i[data-done='true'] { transform: scaleY(1.22); }
 .runs li p { font-variant-numeric: tabular-nums; }

@@ -190,7 +190,7 @@ function Parcels({ prints, font, still, focused, onHandle, onTurn, onCell }: Sce
       {/* The wall is the page itself: only the shadows are drawn. */}
       <mesh position={[0, 0, -0.62]} receiveShadow>
         <planeGeometry args={[30, 20]} />
-        <shadowMaterial opacity={0.3} />
+        <shadowMaterial color="#0d2f23" opacity={0.2} />
       </mesh>
     </group>
   );
@@ -208,7 +208,7 @@ export default function ParcelScene(props: SceneProps & { active: boolean }) {
       aria-hidden="true"
     >
       <ambientLight intensity={1.35} />
-      <hemisphereLight args={['#fff4e6', '#7a1410', 0.7]} />
+      <hemisphereLight args={['#fffaf0', '#8fb3a2', 0.7]} />
       <directionalLight
         position={[-2.6, 4.2, 9]} intensity={2.35} color="#fff3e2" castShadow
         shadow-mapSize={[2048, 2048]} shadow-radius={9} shadow-bias={-0.0006}

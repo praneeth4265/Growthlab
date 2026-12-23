@@ -1,0 +1,58 @@
+/* Hallmark v2.0.0 · theme: custom · idea: "one in nine came back" · vibe: "a bone-white shop wall, bottle green ink, one vermilion return" · paper: bone, paper, haldi, celadon, blush · display+body: Anek Latin (Ek Type) · posture: light, committed colour blocks · signature: a spiral of twelve campaign posters */
+.report-head { background: var(--color-haldi); padding: clamp(1.5rem, 3vw, 2.5rem) var(--gutter) 2rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem 3rem; align-items: center; }
+.ui .report-head h1 { font-size: clamp(1.375rem, 2vw, 1.75rem); letter-spacing: -0.02em; line-height: 1.1; }
+.report-money { margin-top: 1.25rem !important; }
+.report-money strong { display: block; font-size: clamp(3.75rem, 12vw, 10.5rem); font-weight: 750; letter-spacing: -0.06em; line-height: 0.84; font-variant-numeric: tabular-nums; }
+.report-money strong[data-loss='true'] { color: var(--color-vermilion-deep); }
+.report-money span { display: block; margin-top: 0.9rem; }
+.ui .report-money, .ui .report-gap { font-size: 1.1875rem; }
+/* A rubber stamp: it lands once, a little crooked */
+.report-grade { width: clamp(8rem, 17vw, 14rem); aspect-ratio: 1; border-radius: 50%; border: 0.5rem solid var(--color-ink); outline: 2px solid var(--color-ink); outline-offset: -1.1rem; display: grid; place-content: center; text-align: center; transform: rotate(-9deg); animation: stamp 520ms linear(0, 0.4 30%, 1 52%, 0.93 64%, 1 78%, 0.985 88%, 1) 250ms backwards; }
+@keyframes stamp { from { transform: rotate(6deg) scale(2.1); opacity: 0; } }
+.report-grade b { font-size: clamp(4rem, 9vw, 7.5rem); font-weight: 800; line-height: 0.8; letter-spacing: -0.04em; }
+.report-grade span { font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 0.6rem; }
+.report-do { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; }
+.ui .report-do .btn { min-height: 3rem; padding: 0 1.125rem; font-size: 1.0625rem; }
+.report-body { padding: clamp(2.5rem, 5vw, 4.5rem) var(--gutter) 4rem; display: grid; gap: clamp(3.5rem, 7vw, 6rem); grid-template-columns: minmax(0, 1fr); }
+.ui .report-body h2 { font-size: clamp(1.75rem, 3vw, 2.75rem); }
+.report-body h2 + p { margin-top: 0.75rem; color: var(--color-ink-soft); }
+.report-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: start; }
+.report-two > div > :is(ul:not(.score-bars), ol) { margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.report-two > div > :is(ul:not(.score-bars), ol) > li { padding: 0.8rem 0; border-top: 1px solid var(--color-line); }
+.report-ask { background: var(--color-celadon); border-radius: 6px; padding: clamp(1.25rem, 2.5vw, 2rem); }
+.report-ask ol { counter-reset: q; }
+.report-ask li { counter-increment: q; display: grid; grid-template-columns: 2.25rem 1fr; font-size: 1.1875rem; line-height: 1.4; font-weight: 550; }
+.report-ask li::before { content: counter(q); font-weight: 750; }
+.report-days > div:first-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; }
+.report-days select { min-height: 2.75rem; padding: 0 2.25rem 0 0.9rem; margin-left: 0.35rem; border-radius: 5px; background-color: var(--color-paper); box-shadow: inset 0 0 0 1.5px var(--color-ink); font-weight: 600; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--color-ink) 50%), linear-gradient(-45deg, transparent 50%, var(--color-ink) 50%); background-size: 6px 6px; background-position: right 1.15rem center, right 0.85rem center; background-repeat: no-repeat; cursor: pointer; }
+.report-days .track-empty { visibility: hidden; }
+.ui .report-days > p { font-size: 1.1875rem; max-width: 52rem; min-height: 3.2em; }
+.score-bars { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 1.25rem; }
+.score-bars p { display: flex; justify-content: space-between; gap: 1rem; font-variant-numeric: tabular-nums; }
+.score-bars div { height: 0.875rem; margin-top: 0.35rem; background: var(--color-line-soft); border-radius: 2px; overflow: clip; }
+.score-bars i { display: block; height: 100%; background: var(--color-bottle); transform-origin: left; transform: scaleX(var(--fill)); }
+.score-bars small { display: block; margin-top: 0.35rem; font-size: 0.9375rem; color: var(--color-ink-soft); }
+.report-hidden { margin: 1.25rem 0 0; }
+.report-hidden div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 1rem; padding: 0.8rem 0; border-top: 1px solid var(--color-line); }
+.report-hidden dt { font-weight: 700; }
+.report-hidden dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
+.report-hidden dd + dd { grid-column: 1 / -1; font-weight: 400; color: var(--color-ink-soft); }
+.report-choices td[data-verdict] { font-weight: 700; white-space: nowrap; }
+.report-choices td[data-verdict='HARMFUL'] { color: var(--color-vermilion-deep); }
+.report-choices td[data-verdict='NEUTRAL'] { font-weight: 450; color: var(--color-ink-soft); }
+.run-scroll .report-choices td:nth-child(4) { text-align: left; }
+.explain { margin-top: 1.5rem; display: grid; gap: 0.75rem; justify-items: start; }
+.explain ul { margin: 0; padding-left: 1.2rem; list-style: square; display: grid; gap: 0.35rem; }
+.explain small { font-size: 0.9375rem; color: var(--color-ink-soft); }
+@media (max-width: 56rem) {
+  .report-head { grid-template-columns: minmax(0, 1fr); }
+  .report-grade { justify-self: end; margin-top: -1rem; width: 7.5rem; border-width: 0.35rem; outline-offset: -0.75rem; }
+  .report-grade span { font-size: 0.8125rem; margin-top: 0.35rem; }
+  .report-grade b { font-size: 3.5rem; }
+  .report-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  .report-days button { display: block !important; print-color-adjust: exact; }
+  .report-head { background: none; }
+  .report-do, .explain .btn { display: none; }
+}

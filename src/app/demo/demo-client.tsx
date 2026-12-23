@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BreakEven } from '@/components/campaign/break-even-card';
-import { inr, type RunDay } from '@/components/run/metrics';
+import { inr, toRunDay } from '@/components/run/metrics';
 import { RunBoard } from '@/components/run/run-board';
 import {
   DEMO_CHOICES,
@@ -17,7 +17,6 @@ import {
   startDemo,
   type DemoState,
 } from '@/domain/demo/demo';
-import type { DaySnapshot } from '@/domain/simulation/types';
 import { generateRunDebrief } from '@/domain/simulation/debrief';
 import { track } from '@/lib/tracking/client';
 
@@ -58,8 +57,6 @@ function newSeed(): string {
   crypto.getRandomValues(bytes);
   return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 }
-
-const toRunDay = (d: DaySnapshot): RunDay => ({ ...d, learningPhase: d.hiddenState.learning?.phase ?? null, store: d.d2c ?? null });
 
 export function DemoClient() {
   const [state, setState] = useState<DemoState | null>(null);

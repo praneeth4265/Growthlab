@@ -13,6 +13,13 @@ import { learningResetReason } from './learning';
 import { startingBreakEven } from './d2c';
 import { DIFFICULTY_SETTINGS } from './constants';
 
+/** "Rose 12%", or "held steady" when the change would round to 0%. */
+export function efficiencyChange(before: number, after: number): string {
+  const change = (after - before) / before;
+  if (Math.abs(change) < 0.005) return 'Efficiency over the next 3 days held steady.';
+  return `Efficiency over the next 3 days ${change > 0 ? 'rose' : 'fell'} ${pct(Math.abs(change))}.`;
+}
+
 export interface RunDebrief {
   /** Headline numbers for the report (India D2C briefs only). */
   totals: {
@@ -115,9 +122,7 @@ export function generateRunDebrief(
     const learningText = exitDay
       ? `learning restarted and took ${exitDay - d.dayNumber} day${exitDay - d.dayNumber === 1 ? '' : 's'} to exit`
       : 'learning restarted and did not exit before the run ended';
-    const effectText = before !== null && after !== null && before > 0
-      ? ` Efficiency over the next 3 days ${after >= before ? 'rose' : 'fell'} ${pct(Math.abs(after - before) / before)}.`
-      : '';
+    const effectText = before !== null && after !== null && before > 0 ? ` ${efficiencyChange(before, after)}` : '';
     findings.push(`On day ${d.dayNumber} you ${describeDecision(d)}: ${learningText}.${effectText}`);
     questions.push({
       priority: 2,

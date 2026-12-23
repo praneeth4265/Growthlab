@@ -1,4 +1,4 @@
-import type { D2cDayResult, LearningPhase } from '@/domain/simulation/types';
+import type { D2cDayResult, DaySnapshot, LearningPhase } from '@/domain/simulation/types';
 
 /** One finished day, as the board shows it. */
 export interface RunDay {
@@ -8,6 +8,9 @@ export interface RunDay {
   learningPhase: LearningPhase | null;
   store: D2cDayResult | null;
 }
+
+/** From the engine's own record of a day, as the demo and the report hold it. */
+export const toRunDay = (d: DaySnapshot): RunDay => ({ ...d, learningPhase: d.hiddenState?.learning?.phase ?? null, store: d.d2c ?? null });
 
 export const inr = (n: number) => `${n < 0 ? '−' : ''}₹${Math.abs(Math.round(n)).toLocaleString('en-IN')}`;
 const count = (n: number) => Math.round(n).toLocaleString('en-IN');

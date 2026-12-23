@@ -3,9 +3,11 @@
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Lock, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import type { EvidenceTable } from '@/domain/cases/engine';
-import { ModelledLabel } from '@/components/shared/modelled-label';
+import { ScoreBars } from '@/components/run/score-bars';
+import '@/components/run/run.css';
+import '@/components/run/report.css';
+import '../cases.css';
 
 interface PlayData {
   slug: string;
@@ -29,25 +31,19 @@ interface Result {
   keyReports: string[];
 }
 
-function EvidenceView({ table }: { table: EvidenceTable }) {
+const RATING: Record<string, string> = { BEST: 'The best move', ACCEPTABLE: 'Would do', HARMFUL: 'Would hurt' };
+
+function Evidence({ title, table }: { title: string; table: EvidenceTable }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs font-mono">
-        <thead>
-          <tr className="text-text-tertiary text-left">
-            {table.columns.map(c => <th key={c} scope="col" className="py-1 pr-3 font-medium whitespace-nowrap">{c}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {table.rows.map((row, i) => (
-            <tr key={i} className="border-t border-border-subtle">
-              {row.map((cell, j) => <td key={j} className="py-1.5 pr-3 text-text-primary whitespace-nowrap">{cell}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {table.note && <p className="text-xs text-text-tertiary mt-2">{table.note}</p>}
-    </div>
+    <>
+      <div className="case-table" tabIndex={0} role="region" aria-label={title}>
+        <table>
+          <thead><tr>{table.columns.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
+          <tbody>{table.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+      {table.note && <p>{table.note}</p>}
+    </>
   );
 }
 
@@ -152,171 +148,145 @@ export default function CasePlayPage({ params }: { params: Promise<{ slug: strin
     }
   };
 
-  if (!play) {
-    return <div className="text-center py-12 text-xs text-text-tertiary">{error || 'Loading case…'}</div>;
-  }
+  if (!play) return <p className="run-wait" role={error ? 'alert' : 'status'}>{error || 'Opening the case…'}</p>;
 
-  const unlockedIds = Object.keys(evidence);
+  const opened = Object.keys(evidence);
   const timeLeft = play.timeBudgetMinutes - minutesUsed;
+  const step = Math.min(...play.cards.map(k => k.costMinutes));
+  const note = <p className="run-note">Modelled. Seeded from public benchmarks. <Link href="/methodology">See the sources</Link></p>;
 
   if (result) {
+    const { score } = result;
     return (
-      <div className="max-w-4xl mx-auto space-y-6 pb-12">
-        <div className="rounded-3xl bg-surface-1 border border-border-subtle p-8 text-center space-y-2">
-          <p className="text-xs text-brand-400 font-semibold">{play.code} · {play.title}</p>
-          <p className="text-5xl font-extrabold text-text-primary">{result.score.total}<span className="text-2xl text-text-tertiary">/100</span></p>
-          <p className="text-xs text-text-secondary">
-            Evidence {result.score.evidence}/15 · Diagnosis {result.score.diagnosis}/40 · Action {result.score.action}/30 · Linking {result.score.linking}/15
-          </p>
+      <div className="report">
+        <div className="report-head">
+          <div>
+            <h1>{play.title}</h1>
+            <p className="report-money"><strong>{score.total}</strong><span>out of 100</span></p>
+          </div>
+          <div className="report-do">
+            <button type="button" className="btn btn-ink" onClick={() => void start()}>Try it again</button>
+            <Link href="/cases" className="btn btn-line">All cases</Link>
+          </div>
         </div>
-
-        <section className="rounded-2xl bg-surface-1 border border-border-subtle p-6 space-y-2">
-          <h2 className="text-lg font-bold text-text-primary">What really happened</h2>
-          <p className="text-sm text-text-secondary">{result.reveal}</p>
-          <p className="text-xs text-text-tertiary">Key reports: {result.keyReports.join(', ')}.</p>
-          <ul className="text-xs text-text-tertiary list-disc pl-5">{result.score.details.map(d => <li key={d}>{d}</li>)}</ul>
-        </section>
-
-        <section className="rounded-2xl bg-surface-1 border border-border-subtle p-6 space-y-3">
-          <h2 className="text-lg font-bold text-text-primary">Root causes</h2>
-          {result.rootCauses.map(c => (
-            <div key={c.id} className="flex gap-3 text-sm">
-              {c.correct ? <CheckCircle2 className="h-5 w-5 text-success shrink-0" aria-label="Real cause" /> : <XCircle className="h-5 w-5 text-text-tertiary shrink-0" aria-label="Not a cause" />}
-              <div>
-                <p className="text-text-primary font-medium">{c.text}{c.chosen ? ' (you chose this)' : ''}</p>
-                <p className="text-text-secondary text-xs">{c.why}</p>
-              </div>
+        <div className="report-body">
+          <section className="report-two">
+            <div>
+              <h2>What really happened</h2>
+              <p className="case-reveal">{result.reveal}</p>
+              <p>The reports that showed it: {result.keyReports.join(', ')}.</p>
             </div>
-          ))}
-        </section>
-
-        <section className="rounded-2xl bg-surface-1 border border-border-subtle p-6 space-y-3">
-          <h2 className="text-lg font-bold text-text-primary">Actions</h2>
-          {result.actions.map(a => (
-            <div key={a.id} className="text-sm">
-              <p className="text-text-primary font-medium">
-                <span className={a.rating === 'BEST' ? 'text-success' : a.rating === 'HARMFUL' ? 'text-danger' : 'text-warning'}>{a.rating.toLowerCase()}</span>
-                {' · '}{a.text}{a.chosen ? ' (you chose this)' : ''}
-              </p>
-              <p className="text-text-secondary text-xs">{a.why}</p>
+            <div>
+              <h2>Your score</h2>
+              <ScoreBars parts={[
+                { label: 'Evidence you opened', points: score.evidence, max: 15 }, { label: 'Causes you named', points: score.diagnosis, max: 40 },
+                { label: 'What you would do', points: score.action, max: 30 }, { label: 'Matching evidence to causes', points: score.linking, max: 15 },
+              ]} />
+              <ul>{score.details.map(d => <li key={d}>{d}</li>)}</ul>
             </div>
-          ))}
-        </section>
-
-        <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => void start()} className="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-white">
-            Try this case again
-          </button>
-          <Link href="/cases" className="rounded-xl bg-surface-2 border border-border-subtle px-5 py-2.5 text-sm font-bold text-text-primary">All cases</Link>
+          </section>
+          <section className="report-two">
+            <div>
+              <h2>The causes</h2>
+              <ul>
+                {result.rootCauses.map(x => (
+                  <li key={x.id} className="case-answer" data-good={x.correct}>
+                    <p><b>{x.correct ? 'Real' : 'Not it'}{x.chosen && ', and you picked it'}</b></p><p>{x.text}</p><p>{x.why}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h2>The moves</h2>
+              <ul>
+                {result.actions.map(x => (
+                  <li key={x.id} className="case-answer" data-good={x.rating === 'BEST'} data-bad={x.rating === 'HARMFUL'}>
+                    <p><b>{RATING[x.rating]}{x.chosen && ', and you picked it'}</b></p><p>{x.text}</p><p>{x.why}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+          {note}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-12">
-      <div>
-        <Link href="/cases" className="text-xs text-text-tertiary hover:text-text-primary">← All cases</Link>
-        <p className="text-xs font-semibold text-brand-400 mt-2">{play.code} · {play.skillLabel} · {play.difficulty}</p>
-        <h1 className="text-2xl font-extrabold text-text-primary">{play.title}</h1>
-      </div>
-
-      <section className="rounded-2xl border border-brand-500/30 bg-brand-500/5 p-6 space-y-3">
-        <p className="text-base text-text-primary leading-relaxed">{play.prompt}</p>
-        <details className="text-xs text-text-secondary">
-          <summary className="cursor-pointer font-semibold">How this case is scored</summary>
-          <ul className="list-disc pl-5 mt-2 space-y-1">{play.rubric.map(r => <li key={r}>{r}</li>)}</ul>
-        </details>
-        <ModelledLabel />
-      </section>
-
-      {error && <p role="alert" className="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}
-
-      <section aria-labelledby="evidence-title" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 id="evidence-title" className="text-lg font-bold text-text-primary">1. Pull reports</h2>
-          <span className="inline-flex items-center gap-1 text-xs font-mono text-text-secondary" aria-live="polite">
-            <Clock className="h-4 w-4" aria-hidden="true" /> {timeLeft} of {play.timeBudgetMinutes} min left
-          </span>
-        </div>
-        <div className="grid grid-cols-1 gap-3">
-          {play.cards.map(card => (
-            <div key={card.id} className="rounded-2xl bg-surface-1 border border-border-subtle p-4">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-sm font-bold text-text-primary">{card.title}</h3>
-                {!evidence[card.id] && (
-                  <button
-                    type="button"
-                    disabled={busy || timeLeft < card.costMinutes}
-                    onClick={() => void unlock(card.id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-surface-3 px-3 py-1.5 text-xs font-semibold text-text-primary disabled:opacity-40"
-                  >
-                    <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Open ({card.costMinutes} min)
-                  </button>
-                )}
-              </div>
-              {evidence[card.id] && <div className="mt-3"><EvidenceView table={evidence[card.id]} /></div>}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="diagnosis-title" className="rounded-2xl bg-surface-1 border border-border-subtle p-6 space-y-4">
-        <h2 id="diagnosis-title" className="text-lg font-bold text-text-primary">2. What is the root cause?</h2>
-        <p className="text-xs text-text-secondary">Pick every cause you believe is real. Wrong picks cost points.</p>
-        {play.rootCauses.map(c => (
-          <div key={c.id} className="space-y-2">
-            <label className="flex items-start gap-3 text-sm text-text-primary cursor-pointer">
-              <input type="checkbox" className="mt-1 h-4 w-4" checked={causes.includes(c.id)} onChange={() => toggleCause(c.id)} />
-              {c.text}
-            </label>
-            {causes.includes(c.id) && (
-              <fieldset className="ml-7 text-xs text-text-secondary">
-                <legend className="mb-1">Which reports support this?</legend>
-                {unlockedIds.length === 0 && <p className="text-text-tertiary">Open a report first.</p>}
-                <div className="flex flex-wrap gap-3">
-                  {unlockedIds.map(id => (
-                    <label key={id} className="inline-flex items-center gap-1.5 cursor-pointer">
-                      <input type="checkbox" className="h-3.5 w-3.5" checked={(links[c.id] ?? []).includes(id)} onChange={() => toggleLink(c.id, id)} />
-                      {play.cards.find(card => card.id === id)?.title}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
+    <div className="case">
+      <header className="case-head">
+        <h1>{play.title}</h1>
+        <p>{play.prompt}</p>
+      </header>
+      {error && <p role="alert" className="run-alert">{error}</p>}
+      <div className="case-body">
+        <section aria-labelledby="evidence-title">
+          <div className="case-clock">
+            <h2 id="evidence-title">Open the reports that matter</h2>
+            <p aria-live="polite"><b>{timeLeft} minutes left</b> of {play.timeBudgetMinutes}</p>
+            <div aria-hidden="true">{Array.from({ length: Math.round(play.timeBudgetMinutes / step) }, (_, i) => <i key={i} data-spent={i * step >= timeLeft} />)}</div>
           </div>
-        ))}
-      </section>
+          <ul className="case-files">
+            {play.cards.map(card => {
+              const table = evidence[card.id];
+              return (
+                <li key={card.id} data-open={Boolean(table)}>
+                  {table
+                    ? <><h3>{card.title}</h3><Evidence title={card.title} table={table} /></>
+                    : <button type="button" disabled={busy || timeLeft < card.costMinutes} onClick={() => void unlock(card.id)}><b>{card.title}</b><span>{timeLeft < card.costMinutes ? 'No time left' : `Open, ${card.costMinutes} minutes`}</span></button>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
-      <section aria-labelledby="action-title" className="rounded-2xl bg-surface-1 border border-border-subtle p-6 space-y-3">
-        <h2 id="action-title" className="text-lg font-bold text-text-primary">3. What do you do next?</h2>
-        {play.actions.map(a => (
-          <label key={a.id} className="flex items-start gap-3 text-sm text-text-primary cursor-pointer">
-            <input type="radio" name="action" className="mt-1 h-4 w-4" checked={action === a.id} onChange={() => setAction(a.id)} />
-            {a.text}
+        <form className="desk case-sheet" onSubmit={e => { e.preventDefault(); void submit(); }}>
+          <fieldset>
+            <legend>What is the root cause?</legend>
+            <p>Pick every one you believe. Wrong picks cost points.</p>
+            {play.rootCauses.map(x => {
+              const on = causes.includes(x.id);
+              return (
+                <div key={x.id} className="desk-row" data-on={on}>
+                  <label><input type="checkbox" checked={on} onChange={() => toggleCause(x.id)} /><span>{x.text}</span></label>
+                  {on && (
+                    <fieldset className="desk-more">
+                      <legend>Which reports show it?</legend>
+                      {opened.length === 0 && <p>Open a report first.</p>}
+                      {opened.map(id => (
+                        <label key={id}>
+                          <input type="checkbox" checked={(links[x.id] ?? []).includes(id)} onChange={() => toggleLink(x.id, id)} />
+                          <span>{play.cards.find(k => k.id === id)?.title}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
+                </div>
+              );
+            })}
+          </fieldset>
+          <fieldset>
+            <legend>What do you do next?</legend>
+            {play.actions.map(x => (
+              <div key={x.id} className="desk-row" data-on={action === x.id}>
+                <label><input type="radio" name="action" checked={action === x.id} onChange={() => setAction(x.id)} /><span>{x.text}</span></label>
+              </div>
+            ))}
+          </fieldset>
+          <label className="case-why">
+            <b>Why, in one line?</b>
+            <input type="text" maxLength={200} value={justification} onChange={e => setJustification(e.target.value)} />
+            <small>Saved with your answer, not graded.</small>
           </label>
-        ))}
-        <label className="block text-sm text-text-primary pt-2">
-          In one line, why?
-          <input
-            type="text"
-            maxLength={200}
-            value={justification}
-            onChange={e => setJustification(e.target.value)}
-            className="mt-1 w-full rounded-xl bg-surface-2 border border-border-subtle px-3 py-2 text-sm text-text-primary"
-            placeholder="Saved with your answer, not graded"
-          />
-        </label>
-      </section>
-
-      <button
-        type="button"
-        disabled={busy || causes.length === 0 || !action || justification.trim().length === 0}
-        onClick={() => void submit()}
-        className="w-full sm:w-auto rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white disabled:opacity-50"
-      >
-        Submit diagnosis
-      </button>
+          <button type="submit" className="btn btn-ink" disabled={busy || causes.length === 0 || !action || justification.trim().length === 0}>{busy ? 'One moment…' : 'Hand it in'}</button>
+          <details>
+            <summary>How it is scored</summary>
+            <ul>{play.rubric.map(r => <li key={r}>{r}</li>)}</ul>
+          </details>
+        </form>
+        {note}
+      </div>
     </div>
   );
 }

@@ -97,8 +97,8 @@ export function Hero({ brand, price, returnCost }: { brand: string; price: strin
         <h1 id="hero-title">One of these nine parcels came back</h1>
         <p className="hero-lede">Your ads still counted it as a sale. Learn to run them for profit.</p>
         <div className="actions">
-          <Link href="/demo" className="btn btn-label">Play the 7-day demo</Link>
-          <Link href="/sign-up" className="link-on-red">Create an account</Link>
+          <Link href="/demo" className="btn btn-ink">Play the 7-day demo</Link>
+          <Link href="/sign-up" className="link">Create an account</Link>
         </div>
       </div>
       <div className="hero-stage" ref={stage}>

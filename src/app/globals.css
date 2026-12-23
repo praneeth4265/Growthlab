@@ -7,44 +7,44 @@
 
 @theme {
   /* Ink: actions, selection and links */
-  --color-brand-50: oklch(0.97 0.006 60);
-  --color-brand-100: oklch(0.93 0.012 62);
-  --color-brand-200: oklch(0.42 0.05 58);
-  --color-brand-300: oklch(0.36 0.045 56);
-  --color-brand-400: oklch(0.42 0.065 58);
-  --color-brand-500: oklch(0.22 0.018 45);
-  --color-brand-600: oklch(0.18 0.016 45);
-  --color-brand-700: oklch(0.16 0.014 45);
-  --color-brand-800: oklch(0.14 0.012 45);
-  --color-brand-900: oklch(0.12 0.01 45);
+  --color-brand-50: oklch(0.97 0.012 93);
+  --color-brand-100: oklch(0.93 0.012 93);
+  --color-brand-200: oklch(0.42 0.070 165);
+  --color-brand-300: oklch(0.36 0.068 165);
+  --color-brand-400: oklch(0.42 0.070 165);
+  --color-brand-500: oklch(0.27 0.035 165);
+  --color-brand-600: oklch(0.23 0.035 165);
+  --color-brand-700: oklch(0.21 0.035 165);
+  --color-brand-800: oklch(0.19 0.035 165);
+  --color-brand-900: oklch(0.17 0.035 165);
 
-  /* Kraft: the second voice */
-  --color-accent-50: oklch(0.96 0.02 70);
-  --color-accent-100: oklch(0.92 0.035 70);
-  --color-accent-200: oklch(0.44 0.07 60);
-  --color-accent-300: oklch(0.42 0.07 60);
-  --color-accent-400: oklch(0.46 0.075 60);
-  --color-accent-500: oklch(0.22 0.018 45);
-  --color-accent-600: oklch(0.38 0.06 58);
-  --color-accent-700: oklch(0.32 0.05 56);
+  /* The second voice */
+  --color-accent-50: oklch(0.96 0.020 93);
+  --color-accent-100: oklch(0.92 0.035 93);
+  --color-accent-200: oklch(0.44 0.070 165);
+  --color-accent-300: oklch(0.42 0.070 165);
+  --color-accent-400: oklch(0.46 0.070 165);
+  --color-accent-500: oklch(0.27 0.035 165);
+  --color-accent-600: oklch(0.38 0.070 165);
+  --color-accent-700: oklch(0.32 0.070 165);
 
-  --color-success: oklch(0.47 0.115 152);
-  --color-warning: oklch(0.52 0.11 65);
-  --color-danger: oklch(0.52 0.2 27);
-  --color-info: oklch(0.42 0.065 58);
+  --color-success: oklch(0.45 0.1 158);
+  --color-warning: oklch(0.5 0.105 72);
+  --color-danger: oklch(0.49 0.185 31);
+  --color-info: oklch(0.42 0.070 165);
 
-  --color-surface-0: oklch(0.965 0.005 65);
-  --color-surface-1: oklch(0.992 0.002 60);
-  --color-surface-2: oklch(0.95 0.007 65);
-  --color-surface-3: oklch(0.915 0.01 65);
-  --color-surface-4: oklch(0.87 0.014 65);
+  --color-surface-0: oklch(0.945 0.02 92);
+  --color-surface-1: oklch(0.992 0.012 93);
+  --color-surface-2: oklch(0.95 0.012 93);
+  --color-surface-3: oklch(0.915 0.012 93);
+  --color-surface-4: oklch(0.87 0.014 93);
 
-  --color-border-subtle: oklch(0.875 0.01 60);
-  --color-border-default: oklch(0.78 0.014 60);
+  --color-border-subtle: oklch(0.875 0.012 93);
+  --color-border-default: oklch(0.78 0.035 165);
 
-  --color-text-primary: oklch(0.2 0.018 45);
-  --color-text-secondary: oklch(0.38 0.018 45);
-  --color-text-tertiary: oklch(0.49 0.018 45);
+  --color-text-primary: oklch(0.25 0.035 165);
+  --color-text-secondary: oklch(0.38 0.035 165);
+  --color-text-tertiary: oklch(0.49 0.035 165);
 
   /* Anek Latin by Ek Type. Figures use the same face with fixed-width digits. */
   --font-sans: var(--font-anek), ui-sans-serif, system-ui, sans-serif;
@@ -197,8 +197,8 @@ body {
 
 .grade-S { color: oklch(0.42 0.11 152); }
 .grade-A { color: oklch(0.47 0.115 152); }
-.grade-B { color: oklch(0.42 0.065 58); }
-.grade-C { color: oklch(0.5 0.1 65); }
+.grade-B { color: oklch(0.42 0.070 165); }
+.grade-C { color: oklch(0.5 0.070 165); }
 .grade-D { color: oklch(0.53 0.15 40); }
 .grade-E { color: oklch(0.52 0.2 27); }
 

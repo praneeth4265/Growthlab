@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Sparkles } from 'lucide-react';
 
 interface Explanation {
   source: 'AI' | 'TEMPLATE';
@@ -34,33 +33,25 @@ export function AiExplanation({ campaignId }: { campaignId: string }) {
   };
 
   return (
-    <section aria-labelledby="ai-explanation-title" className="rounded-2xl bg-surface-1 border border-border-subtle p-6 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="ai-explanation-title" className="text-lg font-bold text-text-primary flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-brand-400" aria-hidden="true" /> Explain my run in plain words
-        </h2>
-        {state !== 'done' && (
-          <button type="button" onClick={() => void load()} disabled={state === 'loading'}
-            className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
-            {state === 'loading' ? 'Writing…' : 'Explain'}
-          </button>
-        )}
-      </div>
-      {state === 'error' && <p role="alert" className="text-sm text-danger">{error}</p>}
+    <div className="explain">
+      {state !== 'done' && (
+        <button type="button" className="btn btn-line" onClick={() => void load()} disabled={state === 'loading'}>
+          {state === 'loading' ? 'Writing…' : 'Explain it in plain words'}
+        </button>
+      )}
+      {state === 'error' && <p role="alert">{error}</p>}
       {data && (
-        <div className="space-y-2" aria-live="polite">
-          <p className="text-xs text-text-tertiary">
+        <div aria-live="polite" className="explain">
+          <p><b>{data.content.headline}</b></p>
+          <ul>{data.content.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>
+          <small>
+            {data.content.caveat}{' '}
             {data.source === 'AI'
-              ? 'AI-written explanation (Claude) of modelled numbers. Every number was checked against your run.'
-              : 'Rule-based explanation. The AI explanation is unavailable for this run, so the simulator’s own summary is shown.'}
-          </p>
-          <p className="font-semibold text-text-primary">{data.content.headline}</p>
-          <ul className="list-disc pl-5 space-y-1 text-sm text-text-secondary">
-            {data.content.bullets.map((b, i) => <li key={i}>{b}</li>)}
-          </ul>
-          <p className="text-xs text-text-tertiary">{data.content.caveat}</p>
+              ? 'Written by AI (Claude) from modelled numbers; every number was checked against your run.'
+              : 'Written by fixed rules, because the AI explanation is not available for this run.'}
+          </small>
         </div>
       )}
-    </section>
+    </div>
   );
 }

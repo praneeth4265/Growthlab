@@ -1,83 +1,63 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Stethoscope, ArrowRight } from 'lucide-react';
-import { SkillMap } from '@/components/campaign/skill-map';
+import { useEffect, useState } from 'react';
 import type { SkillProgress } from '@/domain/cases/skills';
+import './cases.css';
 
-interface CaseListItem {
-  slug: string;
-  code: string;
-  title: string;
-  skillLabel: string;
-  difficulty: string;
-  attempts: number;
-  bestScore: number | null;
-}
+interface CaseItem { slug: string; code: string; title: string; difficulty: string; attempts: number; bestScore: number | null }
 
 export default function CasesPage() {
   const router = useRouter();
-  const [cases, setCases] = useState<CaseListItem[] | null>(null);
-  const [error, setError] = useState('');
+  const [cases, setCases] = useState<CaseItem[] | null>(null);
   const [skills, setSkills] = useState<SkillProgress[] | null>(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/cases')
-      .then(async res => {
-        if (res.status === 401) {
-          router.replace('/sign-in?callbackUrl=/cases');
-          return null;
-        }
-        if (!res.ok) throw new Error((await res.json()).error || 'Unable to load cases.');
-        return res.json();
-      })
-      .then(data => data && setCases(data))
-      .catch(e => setError(e.message));
-    fetch('/api/progress')
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => data && setSkills(data.skills))
-      .catch(() => undefined);
+    const get = async (url: string) => {
+      const res = await fetch(url);
+      if (res.status === 401) { router.replace('/sign-in?callbackUrl=/cases'); return null; }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not load the cases. Please refresh the page.');
+      return data;
+    };
+    Promise.all([get('/api/cases'), get('/api/progress')])
+      .then(([list, progress]) => { if (list && progress) { setCases(list); setSkills(progress.skills); } })
+      .catch(e => setError((e as Error).message));
   }, [router]);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-12">
-      <div>
-        <span className="text-xs font-semibold text-brand-400 bg-brand-500/10 px-3 py-1 rounded-full">Interview practice</span>
-        <h1 className="text-3xl font-extrabold text-text-primary mt-2">Diagnosis cases</h1>
-        <p className="text-text-secondary text-sm mt-1 max-w-2xl">
-          Ten paid-ads problems with one hidden root cause each. Open the reports you think matter, name the cause, back it with evidence,
-          and choose what to do next. Scored by a fixed rubric, not by AI. All data is modelled.
-        </p>
-      </div>
-
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      {skills && <SkillMap skills={skills} />}
-      {!cases && !error && <p className="text-xs text-text-tertiary">Loading cases…</p>}
-
-      <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {cases?.map(c => (
-          <li key={c.slug}>
-            <Link
-              href={`/cases/${c.slug}`}
-              className="block h-full rounded-2xl bg-surface-1 border border-border-subtle p-5 hover:border-brand-500/50 transition-all"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-400">
-                  <Stethoscope className="h-4 w-4" aria-hidden="true" /> {c.code} · {c.skillLabel}
-                </span>
-                <span className="text-[10px] text-text-tertiary">{c.difficulty}</span>
-              </div>
-              <h2 className="text-base font-bold text-text-primary mt-2">{c.title}</h2>
-              <p className="text-xs text-text-secondary mt-2 flex items-center justify-between">
-                <span>{c.bestScore !== null ? `Best score ${c.bestScore}/100 · ${c.attempts} attempt${c.attempts === 1 ? '' : 's'}` : 'Not attempted yet'}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </p>
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <div className="cases-page">
+      <h1>Ten campaigns, ten hidden problems</h1>
+      <p>Open the reports you think matter, name the cause, and say what you would do. A fixed rubric scores you, not AI. 70 out of 100 completes a case.</p>
+      {error && <p role="alert">{error}</p>}
+      {!cases && !error && <p role="status">Opening the cases…</p>}
+      {cases && skills?.map(s => (
+        <section key={s.skill} aria-labelledby={`skill-${s.skill}`}>
+          <div>
+            <h2 id={`skill-${s.skill}`}>{s.label}</h2>
+            <p>{s.casesCompleted} of {s.casesTotal} completed</p>
+          </div>
+          <ul>
+            {s.cases.map(k => {
+              const c = cases.find(x => x.slug === k.slug);
+              return (
+                <li key={k.slug}>
+                  <Link href={`/cases/${k.slug}`} data-done={k.completed}>
+                    <span className="case-number">{k.code.replace(/\D/g, '')}</span>
+                    <h3>{k.title}</h3>
+                    <p>
+                      {c?.difficulty && <>{c.difficulty.charAt(0) + c.difficulty.slice(1).toLowerCase()}. </>}
+                      {k.bestScore === null ? 'Not tried yet.' : <><b>{k.bestScore} of 100</b> in {c?.attempts} {c?.attempts === 1 ? 'try' : 'tries'}.</>}
+                    </p>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Share2 } from 'lucide-react';
 import { track } from '@/lib/tracking/client';
 
 /** Share a finished run: a public link with totals only and a preview image. */
@@ -29,9 +28,8 @@ export function ShareButton({ campaignId }: { campaignId: string }) {
     <button
       type="button"
       onClick={() => void share()}
-      className="inline-flex items-center gap-2 rounded-xl bg-surface-2 border border-border-subtle px-4 py-2 text-xs font-bold text-text-primary hover:border-brand-500/50 transition-all"
+      className="btn btn-line"
     >
-      <Share2 className="h-4 w-4" aria-hidden="true" />
       {status === 'copied' ? 'Link copied' : status === 'failed' ? 'Could not copy the link' : 'Share result'}
     </button>
   );

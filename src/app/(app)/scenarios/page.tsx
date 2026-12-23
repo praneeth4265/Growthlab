@@ -7,13 +7,15 @@ import './spiral.css';
 
 export const metadata: Metadata = { title: 'Pick a campaign | GrowthLab' };
 
+/** What each category sells, for its posters. */
+const PRODUCT: Record<string, CampaignChoice['product']> = { FASHION: 'kurta', BEAUTY: 'serum', NUTRACEUTICALS: 'jar' };
 const TITLE: Record<string, string> = { LAUNCH: 'First two weeks', SCALE: 'Double the spend', FESTIVE: 'Diwali fortnight', PROFIT_FIX: 'Good ROAS, no profit' };
 const x = (n: number | null | undefined) => (n ? `${n.toFixed(2)}×` : 'No ROAS');
 
 const items: CampaignChoice[] = BRIEFS.map(b => {
   const be = startingBreakEven(b.config);
   return {
-    slug: b.slug, brand: b.brand, title: TITLE[b.situation], fullTitle: b.title,
+    slug: b.slug, brand: b.brand, product: PRODUCT[b.config.industry], situation: b.situation, title: TITLE[b.situation], fullTitle: b.title,
     // The page already says who the brand is, and that it is fictional.
     summary: b.summary.replace(' (a fictional brand)', ''),
     difficulty: b.difficulty.charAt(0) + b.difficulty.slice(1).toLowerCase(),
