@@ -102,13 +102,13 @@ export function MetricTrendChart({ days }: MetricTrendChartProps) {
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.25 0.01 270)" />
-              <XAxis dataKey="day" stroke="oklch(0.50 0.00 0)" tick={{ fontSize: 11 }} />
-              <YAxis stroke="oklch(0.50 0.00 0)" tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-subtle)" />
+              <XAxis dataKey="day" stroke="var(--color-text-tertiary)" tick={{ fontSize: 11 }} />
+              <YAxis stroke="var(--color-text-tertiary)" tick={{ fontSize: 11 }} />
               <RechartsTooltip
                 contentStyle={{
-                  backgroundColor: 'oklch(0.21 0.01 270)',
-                  borderColor: 'oklch(0.35 0.01 270)',
+                  backgroundColor: 'var(--color-surface-1)',
+                  borderColor: 'var(--color-border-default)',
                   borderRadius: '12px',
                   fontSize: '12px',
                   color: 'white',
@@ -118,10 +118,10 @@ export function MetricTrendChart({ days }: MetricTrendChartProps) {
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="oklch(0.68 0.17 270)"
+                stroke="var(--color-brand-500)"
                 strokeWidth={3}
-                dot={{ fill: 'oklch(0.68 0.17 270)', r: 4 }}
-                activeDot={{ r: 6, fill: 'oklch(0.56 0.16 162)' }}
+                dot={{ fill: 'var(--color-brand-500)', r: 4 }}
+                activeDot={{ r: 6, fill: 'var(--color-danger)' }}
               />
             </LineChart>
           </ResponsiveContainer>
@@ -129,7 +129,7 @@ export function MetricTrendChart({ days }: MetricTrendChartProps) {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left text-text-secondary">
-            <thead className="bg-surface-2 text-text-primary border-b border-border-subtle uppercase">
+            <thead className="bg-surface-2 text-text-primary border-b border-border-subtle">
               <tr>
                 <th className="px-3 py-2">Day</th>
                 <th className="px-3 py-2">ROAS</th>

@@ -277,7 +277,7 @@ export default function ScenarioCataloguePage() {
                 type="button"
                 disabled={starting}
                 onClick={() => handleStartCampaign(selectedScenario.slug, selectedScenario.title)}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/25 hover:scale-[1.01]"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-brand-500 py-3 text-sm font-bold text-white"
               >
                 {starting ? 'Starting...' : 'Start Scenario'}
                 <ArrowRight className="h-4 w-4" />

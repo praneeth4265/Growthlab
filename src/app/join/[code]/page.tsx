@@ -59,7 +59,7 @@ export default function JoinBatchPage({ params }: { params: Promise<{ code: stri
               Free, 18+ only.
             </p>
             <button type="button" onClick={() => void join()} disabled={busy}
-              className="w-full rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white disabled:opacity-50">
+              className="w-full rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white disabled:opacity-50">
               {busy ? 'Joining…' : 'Join this batch'}
             </button>
           </>

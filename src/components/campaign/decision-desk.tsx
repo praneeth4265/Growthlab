@@ -122,7 +122,7 @@ export function DecisionDesk({
               onClick={() => setSelectedType(card.type)}
               className={`flex flex-col text-left p-4 rounded-xl transition-all border ${
                 isSelected
-                  ? 'bg-brand-500/15 border-brand-500 text-text-primary shadow-lg shadow-brand-500/10 ring-1 ring-brand-500'
+                  ? 'bg-brand-500/15 border-brand-500 text-text-primary ring-1 ring-brand-500'
                   : isAllowed
                   ? 'bg-surface-2/60 border-border-subtle text-text-primary hover:border-brand-500/50 hover:bg-surface-2'
                   : 'bg-surface-2/20 border-border-subtle/40 text-text-tertiary opacity-50 cursor-not-allowed'
@@ -143,7 +143,7 @@ export function DecisionDesk({
 
       {selectedType !== 'DO_NOTHING' && selectedType !== 'PAUSE' && selectedType !== 'ENABLE_CAPI' && (
         <div className="rounded-xl bg-surface-2 border border-border-subtle p-4 animate-fade-in space-y-3">
-          <p className="text-xs font-semibold text-text-primary uppercase tracking-wider">
+          <p className="text-xs font-semibold text-text-primary">
             Configure {selectedType.replace('_', ' ')}
           </p>
 
@@ -280,7 +280,7 @@ export function DecisionDesk({
           type="button"
           onClick={() => setShowModal(true)}
           disabled={isSubmitting}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/25 transition-all hover:shadow-brand-500/40 hover:scale-[1.02] active:scale-[0.99] disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white transition-all active:scale-[0.99] disabled:opacity-50"
         >
           Confirm Decision & Simulate Day {currentDay + 1}
           <ArrowRight className="h-4 w-4" />
@@ -315,7 +315,7 @@ export function DecisionDesk({
                 type="button"
                 onClick={handleConfirm}
                 disabled={isSubmitting}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-brand-500/20 hover:scale-[1.02]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-5 py-2.5 text-xs font-bold text-white"
               >
                 {isSubmitting ? 'Simulating...' : 'Confirm & Proceed'}
               </button>

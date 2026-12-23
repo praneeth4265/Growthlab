@@ -51,7 +51,7 @@ export default function MyCampaignsPage() {
 
         <Link
           href="/campaigns/new"
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-brand-500/25 hover:scale-[1.02]"
+          className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-xs font-bold text-white"
         >
           <PlusCircle className="h-4 w-4" />
           New Campaign
@@ -81,7 +81,7 @@ export default function MyCampaignsPage() {
         <div className="rounded-2xl bg-surface-1 border border-border-subtle overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-surface-2 text-text-primary uppercase border-b border-border-subtle">
+              <thead className="bg-surface-2 text-text-primary border-b border-border-subtle">
                 <tr>
                   <th className="px-4 py-3">Campaign</th>
                   <th className="px-4 py-3">Status</th>

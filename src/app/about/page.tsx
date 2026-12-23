@@ -27,7 +27,7 @@ export default function AboutPage() {
       <header className="sticky top-0 z-50 glass-strong border-b border-border-subtle">
         <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-accent-500 shadow-md">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 shadow-md">
               <TrendingUp className="h-5 w-5 text-white" />
             </div>
             <span className="text-xl font-extrabold text-text-primary">GrowthLab</span>
@@ -45,7 +45,7 @@ export default function AboutPage() {
             </Link>
             <Link
               href="/sign-up"
-              className="rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-4 py-2 text-white shadow-md hover:scale-[1.02] transition-all font-bold"
+              className="rounded-xl bg-brand-500 px-4 py-2 text-white shadow-md transition-all font-bold"
             >
               Get Started
             </Link>
@@ -57,11 +57,11 @@ export default function AboutPage() {
       <main className="max-w-5xl mx-auto px-6 py-16 space-y-16 animate-fade-in">
         {/* Hero Section */}
         <div className="text-center space-y-4">
-          <span className="text-xs font-bold text-brand-400 bg-brand-500/10 px-3.5 py-1.5 rounded-full uppercase tracking-wider">
+          <span className="text-xs font-bold text-brand-400 bg-brand-500/10 px-3.5 py-1.5 rounded-full">
             Deterministic Paid-Social Training Simulator
           </span>
           <h1 className="text-4xl md:text-5xl font-extrabold text-text-primary tracking-tight leading-tight">
-            Learn Paid Media Strategy by <span className="bg-gradient-to-r from-brand-400 to-accent-400 bg-clip-text text-transparent">Simulating Real Decisions</span>
+            Learn Paid Media Strategy by <span className="bg-brand-500 bg-clip-text text-transparent">Simulating Real Decisions</span>
           </h1>
           <p className="text-base text-text-secondary max-w-2xl mx-auto leading-relaxed">
             GrowthLab is a deterministic, event-driven flight simulator for performance marketers, media buyers, and growth teams to master campaign diagnostic skills without burning real ad budgets.
@@ -70,7 +70,7 @@ export default function AboutPage() {
           <div className="pt-4 flex items-center justify-center gap-4">
             <Link
               href="/scenarios"
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-500/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
+              className="inline-flex items-center gap-2 rounded-2xl bg-brand-500 px-6 py-3.5 text-sm font-bold text-white active:scale-[0.98] transition-all"
             >
               Explore Scenarios
               <ArrowRight className="h-4 w-4" />
@@ -190,7 +190,7 @@ export default function AboutPage() {
           <div className="flex items-center justify-center gap-4 pt-2">
             <Link
               href="/sign-up"
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-500 to-accent-500 px-8 py-3.5 text-sm font-bold text-white shadow-xl shadow-brand-500/30 hover:scale-[1.02] transition-all"
+              className="inline-flex items-center gap-2 rounded-2xl bg-brand-500 px-8 py-3.5 text-sm font-bold text-white transition-all"
             >
               Create Free Account
               <ArrowRight className="h-4 w-4" />

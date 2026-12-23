@@ -56,7 +56,7 @@ export default function CampaignReportPage({
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-fade-in pb-12">
       <div>
-        <span className="text-xs font-semibold text-brand-400 bg-brand-500/10 px-3 py-1 rounded-full uppercase tracking-wider">
+        <span className="text-xs font-semibold text-brand-400 bg-brand-500/10 px-3 py-1 rounded-full">
           Final Debrief & Report
         </span>
         <h1 className="text-3xl font-extrabold text-text-primary mt-2">{report.campaign.title}</h1>

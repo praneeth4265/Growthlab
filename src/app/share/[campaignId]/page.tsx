@@ -28,7 +28,7 @@ export default async function SharePage({ params }: { params: Promise<{ campaign
       <PublicHeader />
       <TrackOnMount name="share_card_viewed" params={{ content_type: 'run', item_id: campaignId }} />
       <main className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <p className="text-xs font-semibold text-brand-400 uppercase tracking-wider">A finished 14-day run</p>
+        <p className="text-xs font-semibold text-brand-400">A finished 14-day run</p>
         <h1 className="text-2xl sm:text-3xl font-extrabold">{s.briefTitle}</h1>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-xl bg-surface-1 border border-border-subtle p-4">
@@ -49,7 +49,7 @@ export default async function SharePage({ params }: { params: Promise<{ campaign
           <p className="text-sm">Can you make more profit on the same brief? It is free.</p>
           <div className="flex flex-wrap gap-3">
             {s.briefSlug && (
-              <Link href={`/play/${s.briefSlug}`} className="rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white">Play this brief</Link>
+              <Link href={`/play/${s.briefSlug}`} className="rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white">Play this brief</Link>
             )}
             <Link href="/demo" className="rounded-xl bg-surface-2 border border-border-subtle px-5 py-3 text-sm font-bold">Try the 7-day demo first</Link>
           </div>

@@ -76,7 +76,7 @@ function ConfirmAge() {
       <button
         type="submit"
         disabled={busy || status !== 'authenticated'}
-        className="w-full rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white disabled:opacity-50"
+        className="w-full rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white disabled:opacity-50"
       >
         {busy ? 'Checking…' : 'Confirm and continue'}
       </button>

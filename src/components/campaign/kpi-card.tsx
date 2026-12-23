@@ -41,7 +41,7 @@ export function KpiCard({
   return (
     <div className="relative rounded-2xl bg-surface-1 border border-border-subtle p-4 transition-all hover:border-brand-500/30 hover:bg-surface-2/60">
       <div className="flex items-center justify-between gap-1 mb-2">
-        <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
+        <span className="text-xs font-semibold text-text-secondary">
           {label}
         </span>
 

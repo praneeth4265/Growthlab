@@ -65,7 +65,7 @@ export default function DashboardPage() {
               <BarChart3 className="h-7 w-7" />
             </div>
             <div>
-              <p className="text-xs font-medium text-text-tertiary uppercase tracking-wider">
+              <p className="text-xs font-medium text-text-tertiary">
                 No active campaign
               </p>
               <p className="text-lg font-bold text-text-primary">
@@ -78,7 +78,7 @@ export default function DashboardPage() {
           </div>
           <Link
             href="/scenarios"
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/25 transition-all hover:shadow-brand-500/40 hover:scale-[1.02] active:scale-[0.98]"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white transition-all active:scale-[0.98]"
           >
             Browse scenarios
             <ArrowRight className="h-4 w-4" />
@@ -166,7 +166,7 @@ export default function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           {spotlight && (
             <section aria-labelledby="cotw" className="rounded-2xl bg-surface-1 border border-border-subtle p-6 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-400">Case of the week</p>
+              <p className="text-xs font-semibold text-brand-400">Case of the week</p>
               <h2 id="cotw" className="text-lg font-bold text-text-primary">{spotlight.code}: {spotlight.title}</h2>
               <p className="text-sm text-text-secondary">
                 {spotlight.bestScore === null ? 'New case every Monday.' : `Your best: ${spotlight.bestScore}/100.`}
@@ -178,7 +178,7 @@ export default function DashboardPage() {
           )}
           {streak && (
             <section aria-labelledby="streak" className="rounded-2xl bg-surface-1 border border-border-subtle p-6 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-400">Practice streak</p>
+              <p className="text-xs font-semibold text-brand-400">Practice streak</p>
               <h2 id="streak" className="text-lg font-bold text-text-primary">
                 {streak.days} day{streak.days === 1 ? '' : 's'}
               </h2>

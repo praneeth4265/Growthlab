@@ -155,13 +155,13 @@ export default function CommandCentrePage({
         {/* Status Metrics */}
         <div className="flex items-center gap-6 text-xs font-mono border-t sm:border-t-0 pt-3 sm:pt-0 border-border-subtle">
           <div>
-            <span className="text-text-tertiary block text-[10px] uppercase">Progress</span>
+            <span className="text-text-tertiary block text-[10px]">Progress</span>
             <span className="font-bold text-text-primary text-sm">
               Day {campaign.currentDay} / {campaign.totalDays}
             </span>
           </div>
           <div>
-            <span className="text-text-tertiary block text-[10px] uppercase">Budget Remaining</span>
+            <span className="text-text-tertiary block text-[10px]">Budget Remaining</span>
             <span className="font-bold text-brand-400 text-sm">
               ₹{Math.round(remainingBudget).toLocaleString()}
             </span>

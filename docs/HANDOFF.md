@@ -9,7 +9,7 @@ Read this first when you pick the project up in a new session or a different Cla
 - **Repo:** https://github.com/praneeth4265/Growthlab (public). Work happens on `asli-roas-lab`; `main` is moved forward to it.
 - **State:** all four build weeks are done and live. 298 tests pass. There is one admin account (the owner).
 - **Paused:** n8n on Railway, HubSpot and Brevo. Resume after 10 January 2027, from "Resume the automations" below.
-- **Now:** UI work.
+- **Now:** UI redesign on the `ui-redesign` branch. See below.
 
 ## How the owner wants to work
 
@@ -41,6 +41,17 @@ Details: `docs/ARCHITECTURE.md` (one status section per week), `docs/ECONOMICS.m
 - The Claude API key is added last, just before launch.
 - HubSpot, Brevo and n8n are set up before launch, not after.
 - n8n is hosted on Railway, not on n8n Cloud (about €24 a month).
+
+## UI redesign (branch `ui-redesign`, not live)
+
+The owner asked to drop the old dark UI completely and rebuild it: 3D, physical, momentum when you click or flick things, designer quality.
+
+- **Idea:** the page is one shipment, and one parcel in it came back. Nine 3D parcels you can flick; one is a return your ads still counted as a sale. One in nine is the fashion brand's modelled return rate (10.6%), and ₹248 is what one return costs it. Never use invented numbers here.
+- **Look:** post-office red, kraft board, white labels, ink. Anek Latin (Ek Type, an Indian foundry) for everything. No gradients, glows, glass, tracked capitals or emoji. In the app, ink carries the actions so that red only ever means money lost.
+- **Done:** the home page (`src/app/page.tsx`, `src/app/home.css`, `src/components/home/`): parcel game (three.js, loaded after the text, with real buttons for keyboards and for devices without WebGL), live price breakdown, cylinder carousel of the ten cases, 14-day Diwali loss chart, brands with Hairline figures. New tokens in `globals.css` reskin every other page.
+- **Next:** rebuild the inner screens, which still have the old layouts: campaign command centre first, then demo, cases, report, dashboard, sign-in and sign-up, break-even, methodology, about. Then share images and favicon.
+- **Tools installed:** skills `hallmark`, `unslop`, `hairline-adopt`, `hairline-create` in `~/.claude/skills`; packages `three`, `@react-three/fiber`, `@react-three/drei`, `@lucasmarkes/hairline`, `@astryxdesign/core` (installed for app controls, not used yet). 21st.dev needs the owner to add its plugin.
+- Check pages with `node ~/.claude/skills/hallmark/scripts/sloplint.mjs <files>`.
 
 ## Hosting and accounts
 

@@ -140,7 +140,7 @@ export default function CustomPracticePage() {
           <div className="flex justify-end">
             <button
               onClick={() => setStep(2)}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/25"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white"
             >
               Next: Campaign Settings
               <ArrowRight className="h-4 w-4" />
@@ -200,7 +200,7 @@ export default function CustomPracticePage() {
             </button>
             <button
               onClick={() => setStep(3)}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/25"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white"
             >
               Next: Market Conditions
               <ArrowRight className="h-4 w-4" />
@@ -293,7 +293,7 @@ export default function CustomPracticePage() {
             </button>
             <button
               onClick={() => setStep(4)}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/25"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white"
             >
               Next: Review
               <ArrowRight className="h-4 w-4" />
@@ -346,7 +346,7 @@ export default function CustomPracticePage() {
             <button
               onClick={handleCreate}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-8 py-3.5 text-sm font-bold text-white shadow-xl shadow-brand-500/30 hover:scale-[1.02]"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-8 py-3.5 text-sm font-bold text-white"
             >
               {loading ? 'Creating...' : 'Create & Brief Campaign'}
               <Sparkles className="h-4 w-4" />

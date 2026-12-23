@@ -121,7 +121,7 @@ export function DemoClient() {
     return (
       <div className="space-y-6">
         <div>
-          <p className="text-xs font-semibold text-brand-400 uppercase tracking-wider">Free demo · no sign-up · 7 simulated days</p>
+          <p className="text-xs font-semibold text-brand-400">Free demo · no sign-up · 7 simulated days</p>
           <h1 className="text-2xl sm:text-3xl font-extrabold mt-2">{config.scenarioTitle}</h1>
           <p className="text-sm text-text-secondary mt-2">
             Saanjh Threads (a fictional brand) sells cotton kurta sets for {inr(config.initialHiddenState.averageOrderValue)} and is starting
@@ -131,7 +131,7 @@ export function DemoClient() {
         </div>
         <BreakEvenCard breakEven={breakEven} />
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => begin(true)} className="rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white">
+          <button type="button" onClick={() => begin(true)} className="rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white">
             Start day 1
           </button>
           <Link href="/break-even" className="rounded-xl bg-surface-2 border border-border-subtle px-5 py-3 text-sm font-bold text-text-primary">
@@ -159,7 +159,7 @@ export function DemoClient() {
     return (
       <div className="space-y-6">
         <div>
-          <p className="text-xs font-semibold text-brand-400 uppercase tracking-wider">Demo complete</p>
+          <p className="text-xs font-semibold text-brand-400">Demo complete</p>
           <h1 className="text-2xl sm:text-3xl font-extrabold mt-2">
             Profit after ads: <span className={t.deliveredProfit >= 0 ? 'text-success' : 'text-danger'}>{inr(t.deliveredProfit)}</span>
           </h1>
@@ -180,7 +180,7 @@ export function DemoClient() {
             Keep going for free: 12 full 14-day briefs across fashion, beauty and nutraceuticals, and 10 interview-style diagnosis cases.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/sign-up" className="rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white">Create a free account</Link>
+            <Link href="/sign-up" className="rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white">Create a free account</Link>
             <button type="button" onClick={restart} className="rounded-xl bg-surface-2 border border-border-subtle px-5 py-3 text-sm font-bold text-text-primary">Play the demo again</button>
           </div>
         </div>

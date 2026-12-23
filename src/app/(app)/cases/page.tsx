@@ -44,7 +44,7 @@ export default function CasesPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
       <div>
-        <span className="text-xs font-semibold text-brand-400 bg-brand-500/10 px-3 py-1 rounded-full uppercase tracking-wider">Interview practice</span>
+        <span className="text-xs font-semibold text-brand-400 bg-brand-500/10 px-3 py-1 rounded-full">Interview practice</span>
         <h1 className="text-3xl font-extrabold text-text-primary mt-2">Diagnosis cases</h1>
         <p className="text-text-secondary text-sm mt-1 max-w-2xl">
           Ten paid-ads problems with one hidden root cause each. Open the reports you think matter, name the cause, back it with evidence,
@@ -67,7 +67,7 @@ export default function CasesPage() {
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-400">
                   <Stethoscope className="h-4 w-4" aria-hidden="true" /> {c.code} · {c.skillLabel}
                 </span>
-                <span className="text-[10px] uppercase tracking-wider text-text-tertiary">{c.difficulty}</span>
+                <span className="text-[10px] text-text-tertiary">{c.difficulty}</span>
               </div>
               <h2 className="text-base font-bold text-text-primary mt-2">{c.title}</h2>
               <p className="text-xs text-text-secondary mt-2 flex items-center justify-between">

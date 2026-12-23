@@ -1,0 +1,129 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { ParcelHandle } from './parcel-scene';
+import type { ParcelPrint } from './parcel-textures';
+
+const ParcelScene = dynamic(() => import('./parcel-scene'), { ssr: false });
+
+const PEOPLE: Array<[string, string, ParcelPrint['payment']]> = [
+  ['Meera', 'Pune', 'COD'], ['Arjun', 'Kochi', 'Prepaid'], ['Farah', 'Lucknow', 'COD'],
+  ['Divya', 'Chennai', 'Prepaid'], ['Rohit', 'Indore', 'COD'], ['Sneha', 'Guwahati', 'Prepaid'],
+  ['Imran', 'Bhopal', 'COD'], ['Kavya', 'Mysuru', 'Prepaid'], ['Harleen', 'Ludhiana', 'Prepaid'],
+];
+const COD_ONES = PEOPLE.flatMap(([, , pay], i) => (pay === 'COD' ? [i] : []));
+
+const reducedMotion = '(prefers-reduced-motion: reduce)';
+function useReducedMotion() {
+  return useSyncExternalStore(
+    cb => { const m = window.matchMedia(reducedMotion); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
+    () => window.matchMedia(reducedMotion).matches,
+    () => false,
+  );
+}
+
+function canUseWebgl(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    return Boolean(c.getContext('webgl2'));
+  } catch {
+    return false;
+  }
+}
+
+export function Hero({ brand, price, returnCost }: { brand: string; price: string; returnCost: string }) {
+  const still = useReducedMotion();
+  const stage = useRef<HTMLDivElement>(null);
+  const handle = useRef<ParcelHandle | null>(null);
+  const [setup, setSetup] = useState<{ returned: number; font: string } | null>(null);
+  const [ready, setReady] = useState(false);
+  const [active, setActive] = useState(true);
+  const [focused, setFocused] = useState<number | null>(null);
+  const [backs, setBacks] = useState<ReadonlySet<number>>(new Set());
+  const [last, setLast] = useState<number | null>(null);
+
+  // The scene loads after the page is readable, and only where it can run.
+  useEffect(() => {
+    if (!canUseWebgl()) return;
+    let stop = false;
+    const font = getComputedStyle(document.body).getPropertyValue('--font-anek').trim() || 'sans-serif';
+    const start = () => void document.fonts.load(`700 40px ${font}`).catch(() => []).then(() => {
+      if (!stop) setSetup({ returned: COD_ONES[Math.floor(Math.random() * COD_ONES.length)], font });
+    });
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 900 }) : window.setTimeout(start, 200);
+    return () => { stop = true; if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else clearTimeout(idle); };
+  }, []);
+
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setActive(e.isIntersecting), { rootMargin: '80px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const returned = setup?.returned ?? 4;
+  const prints = useMemo<ParcelPrint[]>(
+    () => PEOPLE.map(([to, city, payment], i) => ({ to, city, payment, returned: i === returned, price, returnCost, brand })),
+    [returned, price, returnCost, brand],
+  );
+
+  const onTurn = (i: number, back: boolean) => {
+    setBacks(prev => { const next = new Set(prev); if (back) next.add(i); else next.delete(i); return next; });
+    setLast(back ? i : null);
+  };
+  const onHandle = useCallback((h: ParcelHandle | null) => { handle.current = h; setReady(h !== null); }, []);
+  const onCell = useCallback((w: number, h: number) => {
+    stage.current?.style.setProperty('--cell-w', `${w}px`);
+    stage.current?.style.setProperty('--cell-h', `${h}px`);
+  }, []);
+  const press = (i: number) => {
+    if (handle.current) handle.current.push(i);
+    else onTurn(i, !backs.has(i));
+  };
+
+  const found = backs.has(returned);
+  const message = found
+    ? `Found it. ${PEOPLE[returned][0]} paid nothing, the brand lost ${returnCost}, and the ads dashboard still counts a sale.`
+    : last !== null
+      ? `${PEOPLE[last][0]}’s was delivered. Keep looking.`
+      : 'Flick a parcel to read the other side.';
+
+  return (
+    <section className="hero" aria-labelledby="hero-title">
+      <div className="hero-copy">
+        <h1 id="hero-title">One of these nine parcels came back</h1>
+        <p className="hero-lede">Your ads still counted it as a sale. Learn to run them for profit.</p>
+        <div className="actions">
+          <Link href="/demo" className="btn btn-label">Play the 7-day demo</Link>
+          <Link href="/sign-up" className="link-on-red">Create an account</Link>
+        </div>
+      </div>
+      <div className="hero-stage" ref={stage}>
+        {setup && (
+          <div className="hero-canvas" data-ready={ready}>
+            <ParcelScene
+              prints={prints} font={setup.font} still={still} focused={focused} active={active}
+              onTurn={onTurn} onHandle={onHandle} onCell={onCell}
+            />
+          </div>
+        )}
+        {/* Real buttons: keyboard control over the scene, and the whole game where 3D cannot run. */}
+        <div className="parcel-buttons" data-over={ready}>
+          {PEOPLE.map(([to, city], i) => (
+            <button
+              key={to} type="button" aria-pressed={backs.has(i)} aria-label={`Turn the parcel for ${to}, ${city}`}
+              onClick={() => press(i)} onFocus={() => setFocused(i)} onBlur={() => setFocused(null)}
+              data-returned={backs.has(i) && i === returned}
+            >
+              <span>{backs.has(i) ? (i === returned ? 'Came back' : 'Delivered') : to}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="hero-status" role="status" data-found={found}>{message}</p>
+    </section>
+  );
+}

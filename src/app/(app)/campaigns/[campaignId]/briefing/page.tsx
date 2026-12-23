@@ -78,7 +78,7 @@ export default function CampaignBriefingPage({
     <div className="max-w-4xl mx-auto space-y-8 animate-fade-in">
       {/* Header */}
       <div>
-        <span className="text-xs font-semibold text-brand-400 bg-brand-500/10 px-3 py-1 rounded-full uppercase tracking-wider">
+        <span className="text-xs font-semibold text-brand-400 bg-brand-500/10 px-3 py-1 rounded-full">
           Campaign Briefing
         </span>
         <h1 className="text-3xl font-extrabold text-text-primary mt-2">{state.campaign.title}</h1>
@@ -174,7 +174,7 @@ export default function CampaignBriefingPage({
           type="button"
           onClick={handleLaunch}
           disabled={launching}
-          className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-500 to-accent-500 px-8 py-3.5 text-base font-bold text-white shadow-xl shadow-brand-500/30 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-2xl bg-brand-500 px-8 py-3.5 text-base font-bold text-white active:scale-[0.98] disabled:opacity-50"
         >
           {launching ? 'Launching Day 1...' : 'Launch Campaign'}
           <ArrowRight className="h-5 w-5" />

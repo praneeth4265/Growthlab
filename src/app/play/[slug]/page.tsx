@@ -73,7 +73,7 @@ export default function PlayBriefPage({ params }: { params: Promise<{ slug: stri
         {preview && (
           <>
             <div>
-              <p className="text-xs font-semibold text-brand-400 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-brand-400">
                 Free brief · {preview.durationDays} days · ₹{preview.totalBudget.toLocaleString('en-IN')} budget · {preview.difficulty.toLowerCase()}
               </p>
               <h1 className="text-2xl sm:text-3xl font-extrabold mt-2">{preview.title}</h1>
@@ -85,7 +85,7 @@ export default function PlayBriefPage({ params }: { params: Promise<{ slug: stri
                 type="button"
                 onClick={() => void start()}
                 disabled={starting}
-                className="rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white disabled:opacity-50"
+                className="rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white disabled:opacity-50"
               >
                 {starting ? 'Starting…' : 'Play this brief'}
               </button>

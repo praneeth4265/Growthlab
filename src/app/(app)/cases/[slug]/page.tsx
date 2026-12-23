@@ -163,7 +163,7 @@ export default function CasePlayPage({ params }: { params: Promise<{ slug: strin
     return (
       <div className="max-w-4xl mx-auto space-y-6 pb-12">
         <div className="rounded-3xl bg-surface-1 border border-border-subtle p-8 text-center space-y-2">
-          <p className="text-xs uppercase tracking-wider text-brand-400 font-semibold">{play.code} · {play.title}</p>
+          <p className="text-xs text-brand-400 font-semibold">{play.code} · {play.title}</p>
           <p className="text-5xl font-extrabold text-text-primary">{result.score.total}<span className="text-2xl text-text-tertiary">/100</span></p>
           <p className="text-xs text-text-secondary">
             Evidence {result.score.evidence}/15 · Diagnosis {result.score.diagnosis}/40 · Action {result.score.action}/30 · Linking {result.score.linking}/15
@@ -204,7 +204,7 @@ export default function CasePlayPage({ params }: { params: Promise<{ slug: strin
         </section>
 
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => void start()} className="rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-5 py-2.5 text-sm font-bold text-white">
+          <button type="button" onClick={() => void start()} className="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-white">
             Try this case again
           </button>
           <Link href="/cases" className="rounded-xl bg-surface-2 border border-border-subtle px-5 py-2.5 text-sm font-bold text-text-primary">All cases</Link>
@@ -313,7 +313,7 @@ export default function CasePlayPage({ params }: { params: Promise<{ slug: strin
         type="button"
         disabled={busy || causes.length === 0 || !action || justification.trim().length === 0}
         onClick={() => void submit()}
-        className="w-full sm:w-auto rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-6 py-3 text-sm font-bold text-white disabled:opacity-50"
+        className="w-full sm:w-auto rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white disabled:opacity-50"
       >
         Submit diagnosis
       </button>

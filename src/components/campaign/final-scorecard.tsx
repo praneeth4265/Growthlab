@@ -28,7 +28,7 @@ export function FinalScorecard({ scoreBreakdown, debrief, campaignId, scenarioSl
       {/* Grade Header */}
       <div className="rounded-3xl bg-gradient-to-br from-brand-500/15 via-surface-1 to-accent-500/15 border border-border-subtle p-8 text-center relative overflow-hidden">
         <div className="flex flex-col items-center justify-center gap-3">
-          <span className="text-xs font-semibold text-brand-400 uppercase tracking-widest bg-brand-500/10 px-3 py-1 rounded-full">
+          <span className="text-xs font-semibold text-brand-400 tracking-widest bg-brand-500/10 px-3 py-1 rounded-full">
             Final Campaign Grade
           </span>
 
@@ -66,7 +66,7 @@ export function FinalScorecard({ scoreBreakdown, debrief, campaignId, scenarioSl
           <ShareButton campaignId={campaignId} />
           <Link
             href="/scenarios"
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-accent-500 px-5 py-2 text-xs font-bold text-white shadow-lg shadow-brand-500/20 hover:scale-[1.02]"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2 text-xs font-bold text-white"
           >
             Next Scenario
             <ArrowRight className="h-4 w-4" />
@@ -102,7 +102,7 @@ export function FinalScorecard({ scoreBreakdown, debrief, campaignId, scenarioSl
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-surface-2 text-text-primary uppercase border-b border-border-subtle">
+            <thead className="bg-surface-2 text-text-primary border-b border-border-subtle">
               <tr>
                 <th className="px-3 py-2">Day</th>
                 <th className="px-3 py-2">Observed Pattern</th>

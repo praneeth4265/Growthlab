@@ -64,7 +64,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
       >
         {/* Logo */}
         <div className="flex items-center gap-2 px-6 py-5 border-b border-border-subtle">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-accent-500">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500">
             <TrendingUp className="h-5 w-5 text-white" />
           </div>
           <span className="text-lg font-bold text-text-primary">GrowthLab</span>
@@ -168,7 +168,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2">
-              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-brand-400 to-accent-500">
+              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-500">
                 <TrendingUp className="h-3.5 w-3.5 text-white" />
               </div>
               <span className="text-sm font-bold text-text-primary">GrowthLab</span>

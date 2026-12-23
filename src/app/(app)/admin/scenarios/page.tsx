@@ -128,7 +128,7 @@ export default function AdminScenariosPage() {
         <div className="rounded-2xl bg-surface-1 border border-border-subtle overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-surface-2 text-text-primary uppercase border-b border-border-subtle">
+              <thead className="bg-surface-2 text-text-primary border-b border-border-subtle">
                 <tr>
                   <th className="px-4 py-3">Slug / Title</th>
                   <th className="px-4 py-3">Status</th>
@@ -248,7 +248,7 @@ export default function AdminScenariosPage() {
               </button>
               <button
                 onClick={() => handlePublish(publishingId)}
-                className="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-xs font-bold text-white shadow-lg"
+                className="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-xs font-bold text-white"
               >
                 Publish Version
               </button>

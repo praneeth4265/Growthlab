@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
+import { Anek_Latin } from "next/font/google";
 import { ConsentManager } from "@/components/consent/consent-manager";
 import "./globals.css";
+
+/** Anek Latin by Ek Type, an Indian type foundry. latin-ext carries the ₹ sign. */
+const anek = Anek_Latin({ subsets: ["latin", "latin-ext"], axes: ["wdth"], display: "swap", variable: "--font-anek" });
 
 /**
  * Absolute base for share images and links: NEXT_PUBLIC_APP_URL in production
@@ -24,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className={anek.variable} data-scroll-behavior="smooth">
       <body className="font-sans antialiased">
         {children}
         <ConsentManager />
