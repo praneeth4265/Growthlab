@@ -48,7 +48,7 @@ CRON_SECRET=
 
 ## Setup outside the code
 
-- **Turso:** run `npm run db:push` against Turso. Week 3 adds `Batch`, `TrackingEvent`, `ConsentRecord`, `RateLimit` and new `User` columns (`password` is now optional).
+- **Turso:** run `npm run db:push:turso`, then again with `-- --apply` (see the README). Week 3 adds `Batch`, `TrackingEvent`, `ConsentRecord`, `RateLimit` and new `User` columns (`password` is now optional).
 - **Vercel cron:** `vercel.json` runs `/api/cron/case-of-the-week` every Monday at 03:30 UTC (09:00 IST). Set `CRON_SECRET` first.
 - **Vercel firewall:** Hobby allows one WAF rate-limit rule. Suggested: limit `POST /api/auth/*` to 20 requests per minute per IP. The app also enforces its own limits in the database.
 - **GA4 → BigQuery:** in GA4 Admin → BigQuery links, link a BigQuery sandbox project with daily export. Sandbox tables expire after 60 days; the first-party `TrackingEvent` table stays the source of truth.

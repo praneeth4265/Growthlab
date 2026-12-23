@@ -42,15 +42,22 @@ NEXTAUTH_SECRET=a-long-random-secret
 NEXTAUTH_URL=https://your-production-domain.vercel.app
 ```
 
-Then apply the schema and seed the hosted database from a terminal with the same `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` values:
+Then update and seed the hosted database, **before** merging into `main`. Set the values for one terminal window only. Do not put them in `.env`: local development would then use the live database.
 
-```bash
-npm run db:push
+In PowerShell:
+
+```powershell
+$env:TURSO_DATABASE_URL="libsql://your-database-your-org.turso.io"
+$env:TURSO_AUTH_TOKEN="your-turso-auth-token"
+npm run db:push:turso              # shows the changes, changes nothing
+npm run db:push:turso -- --apply   # applies them
 npm run db:seed
 ```
 
+`npm run db:push` is for the local database only: Prisma's CLI does not accept `libsql://` addresses. `db:push:turso` compares the live tables with `prisma/schema.prisma`, rehearses the changes on an empty copy, applies them in one transaction and compares row counts. It refuses changes that would delete data.
+
 The seed creates the scenarios only. It creates an admin account only when `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (12+ characters) are set in the terminal running it. Never commit those values. It also locks the old `admin@growthlab.dev` and `demo@growthlab.dev` accounts if they still use the passwords published in earlier docs. For a local demo learner, set `SEED_DEMO_PASSWORD`; that account is never created when `NODE_ENV=production`.
 
-Run `npm run db:push` against Turso again after pulling schema changes (for example the `CampaignDay.d2c` column).
+Run `npm run db:push:turso` again after pulling schema changes.
 
 Do not set `DATABASE_URL=file:./dev.db` in Vercel.

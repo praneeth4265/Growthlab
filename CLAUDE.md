@@ -26,4 +26,4 @@
 ### Commands
 - Tests: `npm test` (single run), `npm run test:watch` (watch mode).
 - Lint: `npm run lint`. Build: `npm run build` (runs `prisma generate` first).
-- Database: `npm run db:push`, `npm run db:seed`.
+- Database: `npm run db:push` (local only), `npm run db:push:turso` (hosted; preview, then `-- --apply`), `npm run db:seed`.
