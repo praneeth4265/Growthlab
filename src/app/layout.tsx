@@ -3,6 +3,7 @@ import { Anek_Latin } from "next/font/google";
 import { ConsentManager } from "@/components/consent/consent-manager";
 import "./globals.css";
 import "./ui.css";
+import "./doc.css";
 
 /** Anek Latin by Ek Type, an Indian type foundry. latin-ext carries the ₹ sign. */
 const anek = Anek_Latin({ subsets: ["latin", "latin-ext"], axes: ["wdth"], display: "swap", variable: "--font-anek" });
@@ -17,7 +18,7 @@ const siteUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "GrowthLab — Marketing Strategy Simulator",
+  title: "GrowthLab: practise paid ads for profit",
   description:
     "Learn paid-social strategy by making decisions, not memorising definitions. A deterministic training simulation for performance marketers.",
   keywords: ["marketing", "simulator", "paid social", "training", "ROAS", "CPA", "CPM", "CTR"],

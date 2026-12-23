@@ -51,10 +51,32 @@ The owner asked to drop the old dark UI completely and rebuild it: 3D, physical,
 - **Done:** the home page (`src/app/page.tsx`, `src/app/home.css`, `src/components/home/`): parcel game (three.js, loaded after the text, with real buttons for keyboards and for devices without WebGL), live price breakdown, cylinder carousel of the ten cases, 14-day Diwali loss chart, brands with Hairline figures. New tokens in `globals.css` reskin every other page.
 - **Done, second round:** shared colours, controls and app frame in `src/app/ui.css` (top bar instead of the sidebar). `/scenarios` is a spiral of twelve cut-paper posters (`src/components/spiral/`), modelled on the one at museumnachtenschede.nl: flat panels in CSS 3D, eight to a turn, driven by scroll or by throwing it sideways. The owner rejected an earlier version with cartons on a chute, so do not bring boxes back there. The numbers jump to a poster; reduced motion uses the numbers only. The campaign screen and the demo share one board (`src/components/run/`): a block per day, any metric in the chart, ads dashboard next to store, one decision a day. Also the briefing, `/play/[slug]`, `/campaigns` (My runs) and the public header.
 - **Done, third round:** the report (`src/components/run/report.css`) and the diagnosis cases (`src/app/(app)/cases/`).
-- **Next:** dashboard (Progress), sign-in and sign-up, break-even, methodology, about, settings, batches, privacy, custom campaign, admin. Then share images and favicon. These have the new frame and colours but the old layouts.
+- **Done, fourth round (23 December, evening):**
+  - **Pictures:** `public/art`, made in `studio/` (see its README). Five came from Canva's image generator before its free credits ran out; the rest are path-traced 3D scenes in the same style. The mascot is Kabu, a courier pigeon.
+  - **Home:** vermilion hero with kraft cartons (the owner's favourite, keep it), headline "2× ROAS. Still losing money.", letters that swell under the cursor (`components/art/kinetic.tsx`), the daily five, a case carousel that turns by itself, brand cards with pictures. The line drawings (Hairline) are gone because the owner found them dull.
+  - **Guests:** role `GUEST`, a real account without a name or email. Any two campaigns and two cases (`domain/retention/guest.ts`, enforced in `server/guest-service.ts`). Signing up turns the same row into the new account, so nothing is lost. Signing in to an account that already exists does not merge the guest's runs. The daily cron deletes guests who stay away for 30 days.
+  - **Habit:** daily five (`domain/retention/daily.ts`), points, ranks and badges worked out from practice on record (`rewards.ts`), and a progress page (`/dashboard`) with streak, daily goal, road and badges.
+  - **Rebuilt:** sign-in, sign-up, break-even planner, about. Settings, batches, glossary, custom campaign, admin, methodology and privacy are restyled by `src/app/doc.css` over their old markup.
+- **Before going live:** the database has a new table, `DailyAnswer`. Run `push-turso.ts` (preview, then `--apply`) before pushing to `main`.
+- **Next:** more Canva pictures if the owner connects the Pro account, a test on a real phone, then going live.
 - **Astryx:** used for the confirm dialogs and segmented controls. Its stylesheet sets `--color-text-primary`, `--color-success` and others on `:root`; the last `:root` block in `ui.css` points them back at our colours, so keep it.
 - **Tools installed:** skills `hallmark`, `unslop`, `hairline-adopt`, `hairline-create` in `~/.claude/skills`; packages `three`, `@react-three/fiber`, `@react-three/drei`, `@lucasmarkes/hairline`, `@astryxdesign/core`. 21st.dev needs the owner to add its plugin.
 - Check pages with `node ~/.claude/skills/hallmark/scripts/sloplint.mjs <files>`.
+
+### Mental models behind the habit loop
+
+| Model | Where it is used |
+|---|---|
+| Activation energy, foot in the door | Play before any account; the daily five takes about a minute |
+| Zero-price effect, reciprocity | Everything is free and useful before we ask for an email |
+| Endowment effect | A guest's runs, points and streak move into their account |
+| Goal gradient | Daily goal ring, rank bar, "closest badge", days left in a run |
+| Zeigarnik effect | "Carry on" shows the unfinished run first; the road marks the next stop |
+| Loss aversion, softened | The streak, with one free rest day a week and no warnings or guilt |
+| Peak-end rule | Every run ends on points, streak and Kabu, not only the grade |
+| Cobra effect, avoided | Replays do not pay twice, so points cannot be farmed |
+
+Left out on purpose: hearts that run out, fake scarcity, invented user counts, and leaderboards (the owner cut those).
 
 ## Hosting and accounts
 

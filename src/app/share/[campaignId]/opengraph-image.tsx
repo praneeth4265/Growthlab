@@ -21,36 +21,36 @@ export default async function Image({ params }: { params: Promise<{ campaignId: 
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '64px',
-          background: '#0b1020',
-          color: '#f3f4f6',
+          background: '#e8b84f',
+          color: '#0b3a2a',
           fontSize: 32,
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ fontSize: 26, color: '#a5b4fc' }}>Paid-ads simulator · Indian D2C</div>
+          <div style={{ fontSize: 30, fontWeight: 700 }}>GrowthLab</div>
           <div style={{ fontSize: 52, fontWeight: 700, marginTop: 16 }}>{s ? s.briefTitle : 'A simulated ad campaign'}</div>
         </div>
         {s ? (
-          <div style={{ display: 'flex', gap: 48 }}>
+          <div style={{ display: 'flex', gap: 64, alignItems: 'flex-end' }}>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ fontSize: 26, color: '#9ca3af' }}>Profit after ads</div>
-              <div style={{ fontSize: 72, fontWeight: 700, color: s.deliveredProfit >= 0 ? '#34d399' : '#f87171' }}>{inr(s.deliveredProfit)}</div>
+              <div style={{ fontSize: 26, color: '#1f4a39' }}>Profit after ads</div>
+              <div style={{ fontSize: 132, fontWeight: 700, letterSpacing: -6, lineHeight: 1, color: s.deliveredProfit >= 0 ? '#0b3a2a' : '#a32410' }}>{inr(s.deliveredProfit)}</div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ fontSize: 26, color: '#9ca3af' }}>Platform ROAS</div>
+              <div style={{ fontSize: 26, color: '#1f4a39' }}>Platform ROAS</div>
               <div style={{ fontSize: 72, fontWeight: 700 }}>{`${s.platformRoas.toFixed(2)}×`}</div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ fontSize: 26, color: '#9ca3af' }}>Grade</div>
+              <div style={{ fontSize: 26, color: '#1f4a39' }}>Grade</div>
               <div style={{ fontSize: 72, fontWeight: 700 }}>{s.grade}</div>
             </div>
           </div>
         ) : (
           <div style={{ display: 'flex' }}>Run a free 7-day demo</div>
         )}
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#9ca3af' }}>
-          <div>Can you beat this profit on the same brief?</div>
-          <div>Modelled results · free to play</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#1f4a39' }}>
+          <div>Can you beat this?</div>
+          <div>Modelled results. Free to play.</div>
         </div>
       </div>
     ),

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { Kinetic } from '@/components/art/kinetic';
 
 export interface FortnightDay { day: number; roas: number; profit: number; orders: number; returned: number }
 const inr = (n: number) => `${n < 0 ? '−' : ''}₹${Math.abs(Math.round(n)).toLocaleString('en-IN')}`;
@@ -15,7 +16,7 @@ export function Fortnight({ days, brand, slug }: { days: FortnightDay[]; brand: 
   return (
     <section className="fortnight" aria-labelledby="fortnight-title">
       <div className="fortnight-head">
-        <h2 id="fortnight-title">Leave the ads alone and lose {inr(Math.abs(total))}</h2>
+        <Kinetic id="fortnight-title" lines={['Leave the ads', 'alone and lose', inr(Math.abs(total))]} />
         <p>{brand} in the Diwali fortnight, with nobody at the wheel. You get one decision a day. Beat this.</p>
         <Link href={`/play/${slug}`} className="btn btn-label">Run this fortnight</Link>
       </div>

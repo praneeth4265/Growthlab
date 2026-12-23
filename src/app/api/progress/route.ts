@@ -6,7 +6,7 @@ import { errorResponse } from '@/server/http-errors';
 export async function GET() {
   try {
     const user = await requireAuthUser();
-    return NextResponse.json(await getProgress(user.id));
+    return NextResponse.json(await getProgress(user.id, new Date(), user.role));
   } catch (error) {
     return errorResponse(error, 'Error loading progress');
   }

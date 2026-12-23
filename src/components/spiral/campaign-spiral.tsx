@@ -2,14 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Poster, type Product, type Situation } from './poster';
+import { Art } from '@/components/art/art';
+import { GuestDialog } from '@/components/auth/guest';
 import { useReducedMotion } from './use-reduced-motion';
 
 export interface CampaignChoice {
   slug: string;
   brand: string;
-  product: Product;
-  situation: Situation;
+  art: string;
   /** What is going on, in a few words. */
   title: string;
   fullTitle: string;
@@ -44,9 +44,11 @@ export function CampaignSpiral({ items }: { items: CampaignChoice[] }) {
   const [bests, setBests] = useState<Record<string, Best>>({});
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
+  const [ask, setAsk] = useState<{ full: string | null } | null>(null);
+  const [guest, setGuest] = useState<{ limit: number; campaigns: string[] } | null>(null);
 
   useEffect(() => {
-    fetch('/api/progress').then(r => (r.ok ? r.json() : null)).then(d => d && setBests(d.personalBests)).catch(() => undefined);
+    fetch('/api/progress').then(r => (r.ok ? r.json() : null)).then(d => { if (d) { setBests(d.personalBests); setGuest(d.guest); } }).catch(() => undefined);
   }, []);
 
   const place = useCallback((p: number, lean: number) => {
@@ -165,8 +167,9 @@ export function CampaignSpiral({ items }: { items: CampaignChoice[] }) {
         // Industry, length and budget are placeholders: the brief's own values are used.
         body: JSON.stringify({ scenarioSlug: c.slug, title: c.fullTitle, industry: 'FASHION', durationDays: 14, totalBudget: 140000 }),
       });
-      if (res.status === 401) return router.push(`/sign-up?callbackUrl=${encodeURIComponent('/scenarios')}`);
+      if (res.status === 401) return setAsk({ full: null });
       const data = await res.json();
+      if (data.code === 'GUEST_LIMIT') return setAsk({ full: data.error });
       if (!res.ok) throw new Error(data.error || 'Could not start this campaign.');
       router.push(`/campaigns/${data.id}/briefing`);
     } catch (e) {
@@ -178,6 +181,7 @@ export function CampaignSpiral({ items }: { items: CampaignChoice[] }) {
 
   const c = items[front];
   const best = bests[c.slug];
+  const locked = Boolean(guest && guest.campaigns.length >= guest.limit && !guest.campaigns.includes(c.slug));
   return (
     <section ref={track} className="spiral" data-still={still} style={{ '--n': items.length } as React.CSSProperties} aria-labelledby="spiral-title">
       <div className="spiral-stage" onPointerDown={grab}>
@@ -186,7 +190,7 @@ export function CampaignSpiral({ items }: { items: CampaignChoice[] }) {
           <div className="spiral-helix" ref={helix}>
             {items.map((it, i) => (
               <div key={it.slug} className="spiral-poster" style={{ '--i': i } as React.CSSProperties} onClick={e => press(i, e.currentTarget)}>
-                <div><Poster product={it.product} situation={it.situation} number={i + 1} /></div>
+                <div><Art name={it.art} sizes="(max-width: 56rem) 66vw, 30vw" eager={i < 3} /></div>
               </div>
             ))}
           </div>
@@ -197,7 +201,8 @@ export function CampaignSpiral({ items }: { items: CampaignChoice[] }) {
             <p>{c.brand}</p>
             <h2>{c.title}</h2>
           </div>
-          <button type="button" className="btn btn-ink" disabled={starting} onClick={() => void start(c)}>{starting ? 'Starting…' : 'Run this campaign'}</button>
+          <button type="button" className="btn btn-ink" disabled={starting} onClick={() => void start(c)}>{starting ? 'Starting…' : locked ? 'Open all 12, free' : 'Run this campaign'}</button>
+          {guest && <p className="spiral-guest">{locked ? 'You have run your two guest campaigns.' : `${guest.limit - guest.campaigns.length} of ${guest.limit} guest campaigns left.`}</p>}
           {error && <p role="alert" className="spiral-error">{error}</p>}
         </div>
 
@@ -210,6 +215,8 @@ export function CampaignSpiral({ items }: { items: CampaignChoice[] }) {
           </dl>
           {best && <p>Your best in {best.runs} run{best.runs === 1 ? '' : 's'}: <strong>{inr(best.bestProfit)}</strong> after ads.</p>}
         </div>
+
+        <GuestDialog open={ask !== null} full={ask?.full} back={`/play/${c.slug}`} onClose={() => setAsk(null)} onReady={async () => { setAsk(null); router.refresh(); await start(c); }} />
 
         <nav className="spiral-index" aria-label="All campaigns">
           <ol>

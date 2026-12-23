@@ -4,7 +4,7 @@ import Link from 'next/link';
 export function ModelledLabel({ className = '' }: { className?: string }) {
   return (
     <Link href="/methodology" className={`text-[10px] text-text-tertiary underline-offset-2 hover:underline ${className}`}>
-      Modelled · seeded from public benchmarks · sources
+      Modelled. Seeded from public benchmarks. See the sources
     </Link>
   );
 }

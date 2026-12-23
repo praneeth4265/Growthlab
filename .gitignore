@@ -49,3 +49,7 @@ next-env.d.ts
 
 # local only: conversation log and notes
 /private/
+
+# image studio: its tools and raw renders
+/studio/node_modules
+/studio/out

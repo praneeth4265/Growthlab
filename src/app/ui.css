@@ -24,10 +24,7 @@
   --color-shade: oklch(0.24 0.045 165);
   --color-cast: oklch(0.24 0.045 165 / 0.28);
   --color-bar-tax: oklch(0.72 0.03 165);
-  --color-draw-mid: oklch(0.5 0.045 165);
-  --color-draw-low: oklch(0.8 0.025 165);
-  --color-draw-tint-mid: oklch(0.42 0.05 165);
-  --color-draw-tint-low: oklch(0.66 0.045 165);
+  --color-kraft: oklch(0.76 0.078 68); /* cardboard, only for parcels */
 }
 
 .ui { --gutter: clamp(1.25rem, 4vw, 4rem); font-size: 1.0625rem; line-height: 1.5; font-synthesis: none; -webkit-font-smoothing: antialiased; }
@@ -63,7 +60,13 @@
 .bar nav a { position: relative; }
 .bar nav a[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -0.625rem; height: 4px; background: var(--color-vermilion); }
 .bar nav a:hover { text-decoration: underline; text-underline-offset: 0.35em; }
-.bar details { position: relative; margin-left: auto; }
+.bar details { position: relative; }
+.bar-end { margin-left: auto; display: flex; align-items: center; gap: 0.75rem 1.5rem; }
+.bar .habit { gap: 0.4rem; font-variant-numeric: tabular-nums; }
+.habit svg { width: 1.375rem; height: 1.375rem; fill: var(--color-line); }
+.habit[data-on='true'] svg { fill: var(--color-vermilion); }
+.habit b { font-weight: 750; font-size: 1.1875rem; }
+.habit span { margin-left: 0.5rem; }
 .bar summary { list-style: none; gap: 0.5rem; }
 .bar summary::-webkit-details-marker { display: none; }
 .bar summary::after { content: ''; width: 0.5rem; height: 0.5rem; border-right: 2px solid; border-bottom: 2px solid; transform: translateY(-2px) rotate(45deg); }
@@ -95,3 +98,5 @@
 @media (max-width: 52rem) { .bar details.only-small { display: block; } .bar .bar-go { margin-left: 0; } }
 .ui dialog h2 { font-size: 1.5rem; line-height: 1.15; margin-bottom: 0.5rem; }
 ::selection { background: var(--color-ink); color: var(--color-paper); }
+@media (max-width: 52rem) { .habit span { display: none; } .bar-end { gap: 0.75rem; } .bar .bar-end .bar-go { padding: 0 0.75rem; font-size: 0.9375rem; } }
+@media (max-width: 40rem) { .bar > div { gap: 0.5rem; } .bar .wordmark { margin-right: auto; } .bar-end .bar-go { display: none; } .bar > div > .bar-go { padding: 0 0.8rem; margin-left: 0.25rem; } }

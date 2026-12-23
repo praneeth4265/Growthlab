@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { Art } from '@/components/art/art';
 import { BreakEven } from '@/components/campaign/break-even-card';
 import { inr, toRunDay } from '@/components/run/metrics';
 import { RunBoard } from '@/components/run/run-board';
@@ -108,7 +109,8 @@ export function DemoClient() {
   if (!state) {
     return (
       <>
-        <header className="brief-head">
+        <header className="brief-head has-art">
+          <Art name="fashion-launch" sizes="(max-width: 56rem) 92vw, 34vw" eager />
           <h1>Run Saanjh Threads&apos; ads for 7 days</h1>
           <BreakEven breakEven={breakEven} />
         </header>
@@ -135,7 +137,8 @@ export function DemoClient() {
     const t = debrief.totals!;
     return (
       <>
-        <header className="brief-head">
+        <header className="brief-head has-art">
+          <Art name={t.deliveredProfit >= 0 ? 'kabu-party' : 'kabu-worried'} sizes="(max-width: 56rem) 92vw, 34vw" />
           <h1>{t.deliveredProfit >= 0 ? 'You made' : 'You lost'} {inr(Math.abs(t.deliveredProfit))}</h1>
           <div className="even">
             <div><strong>{t.platformRoas.toFixed(2)}×</strong><p>is the ROAS the ads dashboard showed</p></div>
@@ -152,9 +155,9 @@ export function DemoClient() {
             <p>{debrief.interviewQuestions[0]}</p>
           </section>
           <div className="brief-go">
-            <Link href="/sign-up" className="btn btn-ink">Sign up free</Link>
+            <Link href="/scenarios" className="btn btn-ink">Pick a 14-day campaign</Link>
             <button type="button" className="btn btn-line" onClick={restart}>Play again</button>
-            <p>An account gets you 12 full campaigns and 10 diagnosis cases.</p>
+            <p>You can run two as a guest.</p>
           </div>
           {note}
         </div>

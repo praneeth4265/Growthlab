@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { errorResponse, ServiceError } from '@/server/http-errors';
 import { registerWithPassword } from '@/server/account-service';
+import { getAuthUser } from '@/server/permissions';
 import { enforceRateLimit } from '@/server/rate-limit';
 import { ipKey, requestContext } from '@/server/request-context';
 import { verifyTurnstile } from '@/server/turnstile';
@@ -13,7 +14,8 @@ export async function POST(request: Request) {
     if (!(await verifyTurnstile(body?.turnstileToken, ctx.ip))) {
       throw new ServiceError('BOT_CHECK_FAILED', 400, 'The security check did not pass. Please try again.');
     }
-    const result = await registerWithPassword(body, ctx);
+    const current = await getAuthUser();
+    const result = await registerWithPassword(body, ctx, current?.role === 'GUEST' ? current.id : undefined);
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     return errorResponse(error, 'Registration error');

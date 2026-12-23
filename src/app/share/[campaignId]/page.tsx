@@ -24,10 +24,10 @@ export default async function SharePage({ params }: { params: Promise<{ campaign
   if (!s) notFound();
 
   return (
-    <div className="min-h-screen bg-surface-0 text-text-primary">
+    <div className="ui frame">
       <PublicHeader />
       <TrackOnMount name="share_card_viewed" params={{ content_type: 'run', item_id: campaignId }} />
-      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+      <main className="doc">
         <p className="text-xs font-semibold text-brand-400">A finished 14-day run</p>
         <h1 className="text-2xl sm:text-3xl font-extrabold">{s.briefTitle}</h1>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

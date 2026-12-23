@@ -1,3 +1,4 @@
+import { assertAccount } from '@/server/guest-service';
 import { NextResponse } from 'next/server';
 import { syncAfterResponse } from '@/server/gtm/contact-sync';
 import { z } from 'zod';
@@ -17,6 +18,7 @@ export async function GET() {
 export async function PATCH(request: Request) {
   try {
     const user = await requireSignedIn();
+    assertAccount(user);
     await updateAccount(user.id, await request.json());
     syncAfterResponse(user.id);
     return NextResponse.json({ ok: true });

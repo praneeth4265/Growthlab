@@ -46,9 +46,9 @@ export default function JoinBatchPage({ params }: { params: Promise<{ code: stri
   };
 
   return (
-    <div className="min-h-screen bg-surface-0 text-text-primary">
+    <div className="ui frame">
       <PublicHeader />
-      <main className="max-w-md mx-auto px-4 py-12 space-y-5">
+      <main className="doc">
         {!batchName && !error && <p className="text-sm text-text-tertiary">Checking the link…</p>}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         {batchName && !joined && (

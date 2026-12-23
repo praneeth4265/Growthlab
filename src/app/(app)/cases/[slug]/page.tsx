@@ -4,6 +4,8 @@ import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { EvidenceTable } from '@/domain/cases/engine';
+import { GuestDialog } from '@/components/auth/guest';
+import { Art, caseArt } from '@/components/art/art';
 import { ScoreBars } from '@/components/run/score-bars';
 import '@/components/run/run.css';
 import '@/components/run/report.css';
@@ -61,6 +63,7 @@ export default function CasePlayPage({ params }: { params: Promise<{ slug: strin
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [full, setFull] = useState<string | null>(null);
 
   const start = useCallback(async () => {
     setError('');
@@ -76,7 +79,9 @@ export default function CasePlayPage({ params }: { params: Promise<{ slug: strin
     setPlay(await playRes.json());
     const attemptRes = await fetch(`/api/cases/${slug}/attempts`, { method: 'POST' });
     if (!attemptRes.ok) {
-      setError((await attemptRes.json()).error || 'Unable to start this case.');
+      const data = await attemptRes.json();
+      if (data.code === 'GUEST_LIMIT') setFull(data.error);
+      else setError(data.error || 'Could not start this case.');
       return;
     }
     const attempt = await attemptRes.json();
@@ -160,6 +165,7 @@ export default function CasePlayPage({ params }: { params: Promise<{ slug: strin
     return (
       <div className="report">
         <div className="report-head">
+          <Art name={result.score.total >= 70 ? 'kabu-party' : 'kabu-worried'} sizes="15rem" className="report-kabu" />
           <div>
             <h1>{play.title}</h1>
             <p className="report-money"><strong>{score.total}</strong><span>out of 100</span></p>
@@ -216,10 +222,11 @@ export default function CasePlayPage({ params }: { params: Promise<{ slug: strin
   return (
     <div className="case">
       <header className="case-head">
-        <h1>{play.title}</h1>
-        <p>{play.prompt}</p>
+        <div><h1>{play.title}</h1><p>{play.prompt}</p></div>
+        <Art name={caseArt(slug)} sizes="(max-width: 56rem) 92vw, 26vw" eager />
       </header>
       {error && <p role="alert" className="run-alert">{error}</p>}
+      <GuestDialog open={full !== null} full={full} back={`/cases/${slug}`} onClose={() => router.push('/cases')} onReady={() => undefined} />
       <div className="case-body">
         <section aria-labelledby="evidence-title">
           <div className="case-clock">

@@ -7,17 +7,20 @@
 .cases-page section > div p { margin-top: 0.4rem; color: var(--color-ink-soft); font-variant-numeric: tabular-nums; }
 .cases-page ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
 .cases-page li { perspective: 900px; }
-.cases-page li a { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 0.75rem; min-height: 14.5rem; padding: 1.25rem; border-radius: 6px; background: var(--color-celadon); transform-origin: bottom; transition: transform 420ms linear(0, 0.5 18%, 1.1 40%, 0.98 62%, 1); }
+.cases-page li a { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 0.75rem; padding: 0 0 1.125rem; overflow: clip; border-radius: 6px; background: var(--color-celadon); transform-origin: bottom; transition: transform 420ms linear(0, 0.5 18%, 1.1 40%, 0.98 62%, 1); }
 /* A file leaning back in its drawer; done ones are stamped solid */
 .cases-page li a:hover { transform: rotateX(-14deg) translateY(-4px); }
 .cases-page li a:active { transform: rotateX(4deg); transition-duration: 80ms; }
 .cases-page section:nth-of-type(even) li a { background: var(--color-blush); }
 .cases-page section:nth-of-type(3n) li a { background: var(--color-haldi); }
 .cases-page li a[data-done='true'] { background: var(--color-bottle) !important; color: var(--color-paper); }
-.case-number { font-size: 4rem; font-weight: 750; letter-spacing: -0.06em; line-height: 0.75; font-variant-numeric: tabular-nums; padding-top: 0.4rem; }
+.cases-page li img { width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; }
+.cases-page li a > :is(h3, p) { padding-inline: 1.125rem; }
 .ui .cases-page h3 { font-size: 1.375rem; letter-spacing: -0.02em; line-height: 1.1; align-self: end; }
 
-.case-head { background: var(--color-celadon); padding: clamp(1.75rem, 4vw, 3.5rem) var(--gutter); }
+.case-head { background: var(--color-celadon); padding: clamp(1.75rem, 3vw, 2.75rem) var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(26vw, 21rem)); gap: 1rem clamp(1.5rem, 5vw, 5rem); align-items: center; }
+.case-head img { width: 100%; height: auto; border-radius: 10px; }
+@media (max-width: 56rem) { .case-head { grid-template-columns: minmax(0, 1fr); } .case-head img { aspect-ratio: 16 / 9; object-fit: cover; order: -1; } }
 .ui .case-head h1 { font-size: clamp(2.25rem, 5vw, 4.5rem); max-width: 18ch; }
 .ui .case-head p { margin-top: 1.25rem; max-width: 50rem; font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); line-height: 1.42; }
 .case-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(21rem, 1fr); gap: 2.5rem clamp(2rem, 4vw, 4rem); padding: clamp(2rem, 4vw, 3.5rem) var(--gutter) 4rem; align-items: start; }

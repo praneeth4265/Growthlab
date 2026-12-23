@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Kinetic } from '@/components/art/kinetic';
 import type { ParcelHandle } from './parcel-scene';
 import type { ParcelPrint } from './parcel-textures';
 
@@ -33,7 +34,7 @@ function canUseWebgl(): boolean {
   }
 }
 
-export function Hero({ brand, price, returnCost }: { brand: string; price: string; returnCost: string }) {
+export function Hero({ brand, price, returnCost, need }: { brand: string; price: string; returnCost: string; need: string }) {
   const still = useReducedMotion();
   const stage = useRef<HTMLDivElement>(null);
   const handle = useRef<ParcelHandle | null>(null);
@@ -89,17 +90,18 @@ export function Hero({ brand, price, returnCost }: { brand: string; price: strin
     ? `Found it. ${PEOPLE[returned][0]} paid nothing, the brand lost ${returnCost}, and the ads dashboard still counts a sale.`
     : last !== null
       ? `${PEOPLE[last][0]}’s was delivered. Keep looking.`
-      : 'Flick a parcel to read the other side.';
+      : 'One of these nine came back. Flick them to find it.';
 
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-copy">
-        <h1 id="hero-title">One of these nine parcels came back</h1>
-        <p className="hero-lede">Your ads still counted it as a sale. Learn to run them for profit.</p>
+        <Kinetic as="h1" id="hero-title" lines={['2× ROAS.', 'Still losing', 'money.']} />
+        <p className="hero-lede">{brand} needs {need} to break even, because parcels like these come back. Learn to catch it before your first client does.</p>
         <div className="actions">
-          <Link href="/demo" className="btn btn-ink">Play the 7-day demo</Link>
-          <Link href="/sign-up" className="link">Create an account</Link>
+          <Link href="/demo" className="btn btn-label">Run your first day</Link>
+          <Link href="/scenarios" className="link">See the 12 campaigns</Link>
         </div>
+        <p className="hero-free">Free, and no sign-up to start. For people 18 and over.</p>
       </div>
       <div className="hero-stage" ref={stage}>
         {setup && (

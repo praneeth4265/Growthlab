@@ -1,0 +1,44 @@
+/* Hallmark v2.0.0 · theme: custom · idea: "one in nine came back" · vibe: "a bone-white shop wall, bottle green ink, one vermilion return" · paper: bone, paper, haldi, celadon, blush · display+body: Anek Latin (Ek Type) · posture: light, committed colour blocks · signature: a spiral of twelve campaign posters */
+/* Reading and form pages. These rules sit outside Tailwind's layers, so they win over the utility classes in the markup. */
+.ui main.doc { padding: clamp(1.75rem, 4vw, 3.5rem) var(--gutter) 5rem; max-width: none; margin: 0; width: 100%; }
+.doc > *, .doc > div > * { max-width: 62rem; }
+.doc h1 { font-size: clamp(2.5rem, 6vw, 5rem); line-height: 0.94; max-width: 16ch; color: var(--color-ink); }
+.doc h2 { font-size: clamp(1.625rem, 2.6vw, 2.25rem); line-height: 1.05; color: var(--color-ink); }
+.doc h3 { font-size: 1.25rem; line-height: 1.15; letter-spacing: -0.015em; }
+.doc :is(p, li, dd, dt, label, td, th, legend, summary) { font-size: 1.0625rem; line-height: 1.5; color: var(--color-ink); }
+.doc :is(small, .text-\[10px\], .text-\[11px\], .text-text-tertiary) { font-size: 0.9375rem; color: var(--color-ink-soft); }
+.doc h1 + p { font-size: 1.1875rem; max-width: 42rem; margin-top: 1.25rem; }
+.doc a:not(.btn) { font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; color: inherit; }
+.doc a:not(.btn):hover { text-decoration-thickness: 3px; }
+/* Boxes become open sections under a rule */
+.doc :is(section, div, fieldset, details, form)[class*='rounded'][class*='border'] { background: none; border: 0; border-top: 2px solid var(--color-ink); border-radius: 0; padding: 1.25rem 0 0; box-shadow: none; }
+.doc fieldset legend:not(.sr-only) { float: left; width: 100%; font-weight: 700; font-size: 1.25rem; padding: 0; margin-bottom: 0.75rem; }
+.doc fieldset legend:not(.sr-only) + * { clear: both; }
+.doc span[class*='rounded-full'] { background: none; border: 0; padding: 0; font-size: 1rem; font-weight: 600; color: var(--color-ink-soft); }
+.doc :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) { min-height: 3rem; padding: 0.5rem 0.9rem; border: 0; border-radius: 6px; background-color: var(--color-paper); box-shadow: inset 0 0 0 1.5px var(--color-ink); font-size: 1.0625rem; font-family: inherit; color: var(--color-ink); }
+.doc :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--color-ink); width: 1.25rem; height: 1.25rem; }
+.doc button:not(.btn), .doc a[class*='bg-brand-500'] { min-height: 2.875rem; padding: 0.4rem 1.125rem; border: 0; border-radius: 6px; font-size: 1.0625rem; font-weight: 650; background: none; color: var(--color-ink); box-shadow: inset 0 0 0 1.5px currentColor; transition: transform 180ms var(--ease); text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
+.doc button:not(.btn):is([class*='bg-brand-500'], [type='submit']), .doc a[class*='bg-brand-500'] { background: var(--color-ink); color: var(--color-paper); box-shadow: none; }
+.doc button:not(.btn)[class*='danger'] { background: var(--color-vermilion-deep); color: var(--color-paper); box-shadow: none; }
+.doc button:not(.btn):hover:not(:disabled) { transform: translateY(-2px); }
+.doc button:disabled { opacity: 1; color: var(--color-ink-soft); background: var(--color-line-soft); box-shadow: none; cursor: not-allowed; }
+.doc table { font-variant-numeric: tabular-nums; border-collapse: collapse; }
+.doc [class*='overflow-x-auto'] { border: 0; max-width: none; }
+.doc thead, .doc thead tr { background: none; }
+.doc :is(th, td) { padding: 0.7rem 1.25rem 0.7rem 0; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+.doc thead th { font-weight: 650; border-bottom: 2px solid var(--color-ink); }
+.doc svg.lucide { display: none; }
+.doc summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font-weight: 650; }
+.doc [role='alert'] { padding: 0.8rem 1rem; border: 0; border-radius: 6px; background: var(--color-vermilion-deep); color: var(--color-paper); font-weight: 600; }
+.doc pre { font-size: 0.9375rem; background: none; }
+/* Rhythm: roomy between sections, close between a heading and what it heads */
+.doc .mx-auto { margin-left: 0; }
+.doc [class*='space-y'] > * + * { margin-top: 1rem; }
+.doc > * + *, .doc > div > * + * { margin-top: clamp(2rem, 4vw, 3rem); }
+.doc h1 + p { margin-top: 1.25rem; }
+.doc h2 + * { margin-top: 0.75rem !important; }
+.doc li + li { margin-top: 0.35rem; }
+.doc button[class*='text-left'] { display: grid; justify-items: start; align-content: start; gap: 0.15rem; padding: 0.9rem 1.125rem; }
+.doc button[class*='bg-brand-500'] *, .doc a[class*='bg-brand-500'] * { color: inherit; }
+.doc :is(.grid, .flex) > * { min-width: 0; }
+.doc :is(.grid, .flex) > * + * { margin-top: 0; }

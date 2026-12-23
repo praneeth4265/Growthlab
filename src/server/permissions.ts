@@ -7,7 +7,7 @@ export interface AuthUser {
   id: string;
   email: string;
   name?: string | null;
-  role: 'USER' | 'TRAINER' | 'ADMIN';
+  role: 'GUEST' | 'USER' | 'TRAINER' | 'ADMIN';
   isAdult: boolean;
 }
 

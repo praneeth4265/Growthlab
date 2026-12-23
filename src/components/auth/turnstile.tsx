@@ -27,7 +27,7 @@ export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
           sitekey: SITE_KEY,
           callback: onToken,
           'expired-callback': () => onToken(''),
-          theme: 'dark',
+          theme: 'light',
         });
       }
     };

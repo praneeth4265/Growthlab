@@ -7,6 +7,7 @@ import { prisma } from './db';
 import { hitRateLimit } from './rate-limit';
 import { ipKey, requestContext } from './request-context';
 import { onNewAccount } from './account-service';
+import { createGuest } from './guest-service';
 
 /** Google sign-in is offered only when both keys are set. */
 export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -33,6 +34,19 @@ export const authOptions: NextAuthOptions = {
         if (!(await bcrypt.compare(credentials.password, user.password))) return null;
 
         return { id: user.id, email: user.email, name: user.name, role: user.role, isAdult: user.isAdult };
+      },
+    }),
+    // Play before signing up. The person has just confirmed on screen that they are 18 or over.
+    CredentialsProvider({
+      id: 'guest',
+      name: 'guest',
+      credentials: { adult: { label: '18 or over', type: 'text' } },
+      async authorize(credentials, req) {
+        if (credentials?.adult !== 'yes') return null;
+        const ip = (req?.headers?.['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim();
+        if (!(await hitRateLimit(`guest:${ipKey(ip)}`, 20, 24 * 60 * 60)).ok) return null;
+        const g = await createGuest();
+        return { id: g.id, email: g.email, name: null, role: g.role, isAdult: true };
       },
     }),
     ...(googleEnabled

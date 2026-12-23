@@ -1,0 +1,56 @@
+/* Hallmark v2.0.0 · theme: custom · idea: "one in nine came back" · vibe: "a bone-white shop wall, bottle green ink, one vermilion return" · paper: bone, paper, haldi, celadon, blush · display+body: Anek Latin (Ek Type) · posture: light, committed colour blocks · signature: a spiral of twelve campaign posters */
+/* Daily five */
+.daily { display: grid; justify-items: center; gap: 1.25rem; min-height: 31rem; align-content: start; width: 100%; }
+.daily-dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.5rem; }
+.daily-dots li { width: 2.75rem; height: 0.625rem; border-radius: 2px; background: var(--color-line); transition: background-color 200ms, transform 420ms linear(0, 1.3 40%, 0.92 68%, 1); }
+.daily-dots li[data-state='now'] { background: var(--color-ink); }
+.daily-dots li[data-state='right'] { background: var(--color-bottle-lit); transform: scaleY(1.5); }
+.daily-dots li[data-state='wrong'] { background: var(--color-vermilion); }
+.daily-card { position: relative; width: min(100%, 44rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); background: var(--color-paper); color: var(--color-ink); border-radius: 10px; overflow: clip; box-shadow: 0 22px 44px -22px var(--color-cast); touch-action: pan-y; user-select: none; cursor: grab; }
+.daily-card:active { cursor: grabbing; }
+.daily-card[data-shown='true'] { cursor: default; }
+.daily-card > img { width: 100%; height: 100%; min-height: 19rem; object-fit: cover; }
+.daily-facts { padding: 1.5rem 1.5rem 5rem; display: grid; align-content: center; gap: 0.75rem; }
+.daily-roas { font-size: 1.25rem; }
+.daily-roas strong { font-size: clamp(3.5rem, 8vw, 5.25rem); font-weight: 750; letter-spacing: -0.06em; line-height: 0.85; font-variant-numeric: tabular-nums; }
+.daily-bar { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; font-variant-numeric: tabular-nums; }
+.daily-bar i { grid-column: 1 / -1; height: 0.75rem; border-radius: 2px; background: linear-gradient(to right, var(--color-haldi) calc(var(--v) * 100%), var(--color-line-soft) 0); }
+.daily-bar[data-loss='true'] i { background: linear-gradient(to right, var(--color-vermilion) calc(var(--v) * 100%), var(--color-line-soft) 0); }
+/* While a card is being thrown, the side it leans to says what that means */
+.daily-card::before, .daily-card::after { position: absolute; top: 1rem; z-index: 2; padding: 0.4rem 0.8rem; border-radius: 5px; font-weight: 700; color: var(--color-paper); opacity: 0; transition: opacity 120ms; }
+.daily-card::before { content: 'Made money'; left: 1rem; background: var(--color-ink); }
+.daily-card::after { content: 'Lost money'; right: 1rem; background: var(--color-vermilion-deep); }
+.daily-card[data-lean='made']::before, .daily-card[data-lean='lost']::after { opacity: 1; }
+.daily-answer { position: absolute; inset: auto 0 0; padding: 1.125rem 1.5rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.6rem; background: var(--color-bottle); color: var(--color-paper); animation: rise-up 420ms linear(0, 0.6 25%, 1.05 50%, 0.99 72%, 1); }
+.daily-answer[data-profit='false'] { background: var(--color-vermilion-deep); }
+.daily-answer strong { font-size: 1.75rem; font-weight: 750; letter-spacing: -0.035em; line-height: 1.1; }
+.daily-answer b { margin-left: auto; }
+@keyframes rise-up { from { transform: translateY(100%); } }
+.daily-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; width: min(100%, 44rem); }
+.daily-pick .btn:only-child { grid-column: 1 / -1; }
+.daily-lost { background: var(--color-vermilion-deep); color: var(--color-paper); }
+.daily-done { grid-template-columns: minmax(0, 18rem) minmax(0, 24rem); align-items: center; justify-content: center; gap: 2rem 3rem; }
+.daily-done > img { width: 100%; height: auto; border-radius: 10px; }
+.daily-done > div { display: grid; gap: 1rem; justify-items: start; }
+.daily-score { font-size: 1.5rem; }
+.daily-score strong { font-size: clamp(5rem, 10vw, 8rem); font-weight: 750; letter-spacing: -0.06em; line-height: 0.8; }
+@media (max-width: 40rem) {
+  .daily-card { grid-template-columns: minmax(0, 1fr); }
+  .daily-card > img { min-height: 0; height: 11rem; }
+  .daily-facts { padding: 1.125rem 1.25rem 5.75rem; }
+  .daily-done { grid-template-columns: minmax(0, 1fr); }
+  .daily-done > img { width: 12rem; }
+}
+
+/* Guest dialog */
+.guest { width: min(46rem, calc(100% - 2rem)); max-height: calc(100svh - 2rem); margin: auto; padding: 0; border: 0; border-radius: 10px; overflow: clip; background: var(--color-paper); color: var(--color-ink); }
+.guest[open] { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr); animation: rise-in 420ms linear(0, 0.6 25%, 1.04 50%, 0.99 72%, 1); }
+@keyframes rise-in { from { transform: translateY(3rem) scale(0.96); opacity: 0; } }
+.guest::backdrop { background: color-mix(in oklab, var(--color-shade) 62%, transparent); }
+.guest > img { width: 100%; height: 100%; object-fit: cover; }
+.guest > div { padding: 3.25rem 1.75rem 1.75rem; display: grid; gap: 1rem; justify-items: start; align-content: center; }
+.ui.guest h2 { font-size: 2rem; margin: 0; }
+.guest .btn { width: 100%; padding: 0 1rem; }
+.guest .link { font-weight: 600; }
+.guest-close { position: absolute; right: 0.5rem; top: 0.5rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; }
+@media (max-width: 40rem) { .guest[open] { grid-template-columns: minmax(0, 1fr); } .guest > img { height: 12rem; } .guest > div { padding-top: 1.25rem; } .guest-close { background: var(--color-paper); border-radius: 5px; } }

@@ -158,9 +158,8 @@ export function ConsentManager() {
           <div className="mx-auto max-w-3xl rounded-2xl border border-border-subtle bg-surface-1 p-4 sm:p-5 shadow-2xl space-y-3 text-sm">
             <h2 id="consent-title" className="font-bold text-text-primary">Cookie choices</h2>
             <p className="text-text-secondary">
-              Necessary cookies keep you signed in and the site secure. With your permission we also use
-              analytics (to see which pages help) and ads measurement (to see whether our ads bring people here).
-              Both stay off unless you turn them on. <Link href="/privacy" className="underline hover:text-text-primary">Privacy notice</Link>
+              We need a few cookies to keep you signed in. Two extras are off unless you say yes: counting which pages help, and
+              seeing whether our ads bring people here. <Link href="/privacy" className="underline hover:text-text-primary">Privacy notice</Link>
             </p>
 
             {panel === 'choices' && (

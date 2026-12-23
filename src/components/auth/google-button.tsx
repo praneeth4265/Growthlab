@@ -25,13 +25,11 @@ export function GoogleButton() {
       <button
         type="button"
         onClick={() => void signIn('google', { callbackUrl: safeCallbackPath(window.location.search) })}
-        className="w-full rounded-xl border border-border-subtle bg-surface-2 px-6 py-3 text-sm font-semibold text-text-primary hover:border-brand-500/50 transition-all"
+        className="btn btn-line"
       >
         Continue with Google
       </button>
-      <div className="flex items-center gap-3 text-xs text-text-tertiary" aria-hidden="true">
-        <span className="h-px flex-1 bg-border-subtle" />or<span className="h-px flex-1 bg-border-subtle" />
-      </div>
+      <p className="auth-or">or with email</p>
     </>
   );
 }

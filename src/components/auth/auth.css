@@ -1,0 +1,19 @@
+/* Hallmark v2.0.0 · theme: custom · idea: "one in nine came back" · vibe: "a bone-white shop wall, bottle green ink, one vermilion return" · paper: bone, paper, haldi, celadon, blush · display+body: Anek Latin (Ek Type) · posture: light, committed colour blocks · signature: a spiral of twelve campaign posters */
+.auth { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--color-bone); color: var(--color-ink); }
+.auth-art { position: sticky; top: 0; height: 100svh; }
+.auth-art img { width: 100%; height: 100%; object-fit: cover; }
+.auth main { padding: 1.75rem clamp(1.25rem, 6vw, 6rem) 3rem; display: grid; align-content: start; gap: 1.25rem; max-width: 40rem; width: 100%; }
+.auth .wordmark { font-weight: 800; font-stretch: 120%; font-size: 1.25rem; letter-spacing: -0.03em; min-height: 2.75rem; display: inline-flex; align-items: center; justify-self: start; }
+.ui.auth h1 { font-size: clamp(2.5rem, 5vw, 4.25rem); margin: clamp(1rem, 7vh, 4.5rem) 0 0.5rem; }
+.auth form { display: grid; gap: 1.125rem; }
+.auth .btn { width: 100%; }
+.auth-guest { display: grid; gap: 0.75rem; padding: 1.125rem; border-radius: 8px; background: var(--color-haldi-light); }
+.auth a:not(.btn, .wordmark) { font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
+.field { display: grid; gap: 0.35rem; }
+.field input { min-height: 3.25rem; padding: 0 0.95rem; border-radius: 6px; background: var(--color-paper); box-shadow: inset 0 0 0 1.5px var(--color-ink); font-size: 1.0625rem; }
+.field input:focus-visible { outline-offset: 2px; }
+.field small, .auth-small { font-size: 0.9375rem; color: var(--color-ink-soft); }
+.auth [role='alert'] { padding: 0.8rem 1rem; border-radius: 6px; background: var(--color-vermilion-deep); color: var(--color-paper); font-weight: 600; }
+.auth-or { display: flex; align-items: center; gap: 1rem; color: var(--color-ink-soft); }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; border-top: 1px solid var(--color-line); }
+@media (max-width: 56rem) { .auth { grid-template-columns: minmax(0, 1fr); grid-template-rows: 13rem auto; } .auth-art { position: relative; height: 13rem; } .auth-art img { object-position: 50% 35%; } .ui.auth h1 { margin-top: 0.5rem; } }

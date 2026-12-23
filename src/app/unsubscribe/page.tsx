@@ -34,9 +34,9 @@ function Unsubscribe() {
 
 export default function UnsubscribePage() {
   return (
-    <div className="min-h-screen bg-surface-0 text-text-primary">
+    <div className="ui frame">
       <PublicHeader />
-      <main className="max-w-md mx-auto px-4 py-12 space-y-4">
+      <main className="doc">
         <h1 className="text-2xl font-extrabold">Email preferences</h1>
         <Suspense fallback={null}><Unsubscribe /></Suspense>
       </main>

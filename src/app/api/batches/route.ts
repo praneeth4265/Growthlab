@@ -1,3 +1,4 @@
+import { assertAccount } from '@/server/guest-service';
 import { NextResponse } from 'next/server';
 import { syncAfterResponse } from '@/server/gtm/contact-sync';
 import { errorResponse } from '@/server/http-errors';
@@ -17,6 +18,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const user = await requireAuthUser();
+    assertAccount(user);
     await enforceRateLimit(`batch-create:${user.id}`, 10, 24 * 60 * 60);
     const batch = await createBatch(user.id, await request.json());
     syncAfterResponse(user.id);

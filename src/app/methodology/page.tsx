@@ -215,9 +215,9 @@ const GRADE_TEXT: Record<Grade, string> = {
 
 export default function MethodologyPage() {
   return (
-    <div className="min-h-screen bg-surface-0 text-text-primary">
+    <div className="ui frame">
       <PublicHeader />
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <main className="doc">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold">How the model works, and where every number comes from</h1>
           <p className="text-sm text-text-secondary mt-2 max-w-3xl">

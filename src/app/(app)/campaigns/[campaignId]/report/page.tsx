@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
+import { Art } from '@/components/art/art';
 import { AiExplanation } from '@/components/campaign/ai-explanation';
 import { ReplayButton } from '@/components/campaign/replay-button';
 import { ShareButton } from '@/components/campaign/share-button';
@@ -24,6 +25,8 @@ interface Report {
   snapshots: DaySnapshot[];
 }
 
+interface Earned { points: number; streak: { days: number }; rank: { name: string; next: string | null; toNext: number; share: number }; badges: Array<{ id: string; name: string; earned: boolean }> }
+
 const VERDICT: Record<string, string> = { HELPFUL: 'Helped', HARMFUL: 'Hurt', PREMATURE: 'Too early', NEUTRAL: 'No real change' };
 const actionName = (type: string) => ACTIONS.find(a => a.type === type)?.title ?? type.replace(/_/g, ' ').toLowerCase();
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n).toFixed(1)}%`;
@@ -35,6 +38,7 @@ export default function ReportPage({ params }: { params: Promise<{ campaignId: s
   const [error, setError] = useState('');
   const [metricKey, setMetricKey] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  const [earned, setEarned] = useState<Earned | null>(null);
 
   useEffect(() => {
     fetch(`/api/campaigns/${campaignId}/report`)
@@ -45,6 +49,7 @@ export default function ReportPage({ params }: { params: Promise<{ campaignId: s
         setReport(data);
       })
       .catch(e => setError((e as Error).message));
+    fetch('/api/progress').then(r => (r.ok ? r.json() : null)).then(p => p && setEarned(p)).catch(() => undefined);
   }, [campaignId, router]);
 
   if (!report) return <p className="run-wait" role={error ? 'alert' : 'status'}>{error || 'Opening your report…'}</p>;
@@ -164,6 +169,17 @@ export default function ReportPage({ params }: { params: Promise<{ campaignId: s
             </div>
           )}
         </section>
+        {earned && (
+          <section className="report-earned">
+            <Art name={t && t.deliveredProfit > 0 ? 'kabu-party' : 'kabu-hello'} sizes="16rem" />
+            <div>
+              <h2>{earned.points.toLocaleString('en-IN')} points</h2>
+              <div className="earned-bar" style={{ '--v': earned.rank.share } as React.CSSProperties} aria-hidden="true"><i /></div>
+              <p>{earned.rank.name}{earned.rank.next && <>, {earned.rank.toNext.toLocaleString('en-IN')} to {earned.rank.next.toLowerCase()}</>}. {earned.streak.days} {earned.streak.days === 1 ? 'day' : 'days'} in a row. {earned.badges.filter(b => b.earned).length} of {earned.badges.length} badges.</p>
+              <Link href="/dashboard" className="btn btn-ink">See the road ahead</Link>
+            </div>
+          </section>
+        )}
         <p className="run-note">Modelled. Seeded from public benchmarks. <Link href="/methodology">See the sources</Link></p>
       </div>
     </div>

@@ -1,0 +1,48 @@
+/* Hallmark v2.0.0 · theme: custom · idea: "one in nine came back" · vibe: "a bone-white shop wall, bottle green ink, one vermilion return" · paper: bone, paper, haldi, celadon, blush · display+body: Anek Latin (Ek Type) · posture: light, committed colour blocks · signature: a spiral of twelve campaign posters */
+.plan [data-part='returns'] { --part: var(--color-vermilion); }
+.plan [data-part='gst'] { --part: var(--color-bar-tax); }
+.plan [data-part='goods'] { --part: var(--color-haldi); }
+.plan [data-part='fees'] { --part: var(--color-haldi-deep); }
+.plan [data-part='left'] { --part: var(--color-ink); }
+.plan-top { background: var(--color-haldi); padding: clamp(1.75rem, 3.5vw, 3rem) var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem 4rem; align-items: end; }
+.ui .plan-top h1 { font-size: clamp(1.5rem, 2.2vw, 2rem); }
+.plan-need { margin-top: 1rem !important; }
+.plan-need strong { display: block; font-size: clamp(5.5rem, 17vw, 15rem); font-weight: 750; letter-spacing: -0.065em; line-height: 0.8; font-variant-numeric: tabular-nums; }
+.plan-need span { display: block; margin-top: 1.1rem; font-size: 1.1875rem; max-width: 30rem; }
+.plan-presets { display: flex; gap: 0.75rem; }
+.plan-presets button { width: 9rem; text-align: left; display: grid; gap: 0.5rem; }
+.plan-presets img { width: 100%; height: auto; border-radius: 8px; transition: transform 420ms linear(0, 0.6 20%, 1.12 45%, 0.97 70%, 1); }
+.plan-presets button:hover img { transform: translateY(-0.4rem); }
+.plan-presets button[aria-pressed='true'] img { outline: 4px solid var(--color-ink); outline-offset: 3px; }
+.plan-body { padding: clamp(2.25rem, 4.5vw, 4rem) var(--gutter) 4rem; display: grid; gap: clamp(2.5rem, 5vw, 4.5rem); grid-template-columns: minmax(0, 1fr); }
+.ui .plan-body h2 { font-size: clamp(1.75rem, 3.2vw, 3rem); }
+.plan-bar { --lift: clamp(0.75rem, 1.6vw, 1.375rem); display: flex; height: clamp(5rem, 9vw, 8rem); margin-top: calc(1.25rem + var(--lift)); padding-right: var(--lift); }
+.plan-bar span { position: relative; width: calc(var(--share) * 100%); background: var(--part); }
+.plan-bar span::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--lift); background: color-mix(in oklab, var(--part), white 28%); transform: skewX(-45deg); transform-origin: bottom left; }
+.plan-bar span:last-child::after { content: ''; position: absolute; left: 100%; top: 0; bottom: 0; width: var(--lift); background: color-mix(in oklab, var(--part), white 14%); transform: skewY(-45deg); transform-origin: left bottom; }
+.plan-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1rem 1.5rem; margin: 1.5rem 0 0; }
+.plan-key div { border-top: 6px solid var(--part); padding-top: 0.5rem; }
+.plan-key dt, .plan-out dt { color: var(--color-ink-soft); }
+.plan-key dd, .plan-out dd { margin: 0; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.plan-inputs { display: grid; gap: 1.5rem; max-width: 60rem; }
+.plan-slide > span { display: flex; justify-content: space-between; font-weight: 600; }
+.plan-slide output { font-variant-numeric: tabular-nums; }
+.plan-slide input { appearance: none; width: 100%; height: 2.75rem; background: transparent; cursor: grab; }
+.plan-slide input::-webkit-slider-runnable-track { height: 0.75rem; border-radius: 3px; background: linear-gradient(to right, var(--color-vermilion) var(--fill), var(--color-line) 0); }
+.plan-slide input::-moz-range-track { height: 0.75rem; border-radius: 3px; background: linear-gradient(to right, var(--color-vermilion) var(--fill), var(--color-line) 0); }
+.plan-slide input::-webkit-slider-thumb { appearance: none; width: 2.25rem; height: 2.25rem; margin-top: -0.75rem; border-radius: 5px; background: var(--color-ink); border: 0; }
+.plan-slide input::-moz-range-thumb { width: 2.25rem; height: 2.25rem; border-radius: 5px; background: var(--color-ink); border: 0; }
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem 1.25rem; align-items: end; }
+.plan-grid label { display: grid; gap: 0.35rem; font-weight: 550; }
+.plan-grid :is(input[type='number'], select) { min-height: 3rem; padding: 0 0.9rem; border-radius: 6px; background: var(--color-paper); box-shadow: inset 0 0 0 1.5px var(--color-ink); font-variant-numeric: tabular-nums; }
+.plan-grid .plan-check { display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; }
+.plan-check input { width: 1.25rem; height: 1.25rem; accent-color: var(--color-ink); }
+.plan summary { cursor: pointer; font-weight: 650; min-height: 2.75rem; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 0.25em; }
+.plan details .plan-grid { margin-top: 0.75rem; }
+.plan-out { display: grid; gap: 2rem; background: var(--color-celadon); border-radius: 10px; padding: clamp(1.25rem, 3vw, 2.5rem); }
+.plan-out dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.5rem 2rem; }
+.plan-out dt { color: var(--color-ink); }
+.plan-out [data-loss='true'] dd { color: var(--color-vermilion-deep); }
+.plan-how pre { overflow-x: auto; font-family: ui-monospace, monospace; font-size: 0.9375rem; line-height: 1.6; }
+.plan-how ul { margin: 1rem 0 0; padding-left: 1.2rem; list-style: square; display: grid; gap: 0.35rem; max-width: 50rem; }
+@media (max-width: 60rem) { .plan-top { grid-template-columns: minmax(0, 1fr); } .plan-presets button { width: auto; flex: 1; } }

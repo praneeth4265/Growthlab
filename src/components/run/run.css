@@ -27,7 +27,7 @@
 .track-plot i { position: absolute; left: 0; right: 0; min-height: 3px; background: var(--color-ink); border-radius: 1px; transform-origin: bottom;
   animation: rise 480ms linear(0, 0.62 12%, 1.12 28%, 1.03 40%, 0.98 55%, 1) backwards;
   transition: transform 420ms linear(0, 0.62 12%, 1.16 28%, 1.05 40%, 0.96 55%, 1.01 72%, 1); }
-.track-plot i::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--lift); background: var(--lit, var(--color-draw-mid)); transform: skewX(-45deg); transform-origin: bottom left; }
+.track-plot i::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--lift); background: var(--lit, var(--color-bottle-lit)); transform: skewX(-45deg); transform-origin: bottom left; }
 .track-plot i::after { content: ''; position: absolute; left: 100%; top: 0; bottom: 0; width: var(--lift); background: var(--side, var(--color-ink-soft)); transform: skewY(-45deg); transform-origin: left bottom; }
 .track-plot button[data-loss='true'] i { background: var(--color-vermilion); transform-origin: top; --side: var(--color-vermilion-deep); --lit: color-mix(in oklab, var(--color-vermilion), var(--color-paper) 28%); }
 /* Pressed, a block gives; let go, it springs back */
@@ -134,3 +134,10 @@
 .demo-end section { max-width: 46rem; display: grid; gap: 0.75rem; }
 .ui .demo-end h2 { font-size: 1.75rem; }
 .demo-end ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; list-style: square; }
+
+/* A briefing with its picture beside the numbers */
+.has-art { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(34vw, 30rem)); column-gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+.has-art > img { grid-column: 2; grid-row: 1 / span 2; width: 100%; height: auto; border-radius: 10px; }
+.has-art > :is(h1, .even) { grid-column: 1; }
+.has-art .even > div strong { font-size: clamp(3rem, 7.2vw, 6.75rem); }
+@media (max-width: 56rem) { .has-art { grid-template-columns: minmax(0, 1fr); } .has-art > * { grid-column: 1 !important; grid-row: auto !important; } .has-art > img { aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: 1.5rem; order: -1; } }

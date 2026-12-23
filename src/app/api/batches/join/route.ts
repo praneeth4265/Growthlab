@@ -1,3 +1,4 @@
+import { assertAccount } from '@/server/guest-service';
 import { NextResponse } from 'next/server';
 import { syncAfterResponse } from '@/server/gtm/contact-sync';
 import { errorResponse } from '@/server/http-errors';
@@ -8,6 +9,7 @@ import { enforceRateLimit } from '@/server/rate-limit';
 export async function POST(request: Request) {
   try {
     const user = await requireAuthUser();
+    assertAccount(user);
     await enforceRateLimit(`batch-join:${user.id}`, 20, 60 * 60);
     const joined = await joinBatch(user.id, await request.json());
     syncAfterResponse(user.id);

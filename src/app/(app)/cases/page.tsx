@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { Art, caseArt } from '@/components/art/art';
 import type { SkillProgress } from '@/domain/cases/skills';
 import './cases.css';
 
@@ -45,7 +46,7 @@ export default function CasesPage() {
               return (
                 <li key={k.slug}>
                   <Link href={`/cases/${k.slug}`} data-done={k.completed}>
-                    <span className="case-number">{k.code.replace(/\D/g, '')}</span>
+                    <Art name={caseArt(k.slug)} sizes="(max-width: 40rem) 90vw, 20rem" />
                     <h3>{k.title}</h3>
                     <p>
                       {c?.difficulty && <>{c.difficulty.charAt(0) + c.difficulty.slice(1).toLowerCase()}. </>}

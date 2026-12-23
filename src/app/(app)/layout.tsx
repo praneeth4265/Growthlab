@@ -1,7 +1,7 @@
 'use client';
 
 import '@astryxdesign/core/astryx.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
@@ -26,7 +26,10 @@ const ADMIN = [
 ];
 
 /** Screens that paint edge to edge and set their own spacing. */
-const FULL_BLEED = [/^\/scenarios$/, /^\/campaigns\/(?!new$)[^/]+(\/(briefing|report))?$/, /^\/cases\/[^/]+$/];
+const FULL_BLEED = [/^\/scenarios$/, /^\/campaigns\/(?!new$)[^/]+(\/(briefing|report))?$/, /^\/cases\/[^/]+$/, /^\/dashboard$/];
+
+/** Forms and reading pages share one plain layout. */
+const DOC = /^\/(settings|batches|help|admin|campaigns\/new)/;
 
 function Frame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -35,6 +38,16 @@ function Frame({ children }: { children: React.ReactNode }) {
   const { data: session } = useSession();
   const user = session?.user as { name?: string | null; role?: string; isAdult?: boolean } | undefined;
   const needsAge = Boolean(user) && user?.isAdult !== true;
+
+  const guest = user?.role === 'GUEST';
+  const [habit, setHabit] = useState<{ streak: number; today: boolean; points: number } | null>(null);
+  // The streak and points sit in the bar, and refresh as people move about.
+  useEffect(() => {
+    if (!user || needsAge) return;
+    let stop = false;
+    fetch('/api/progress').then(r => (r.ok ? r.json() : null)).then(p => { if (p && !stop) setHabit({ streak: p.streak.days, today: p.streak.activeToday, points: p.points }); }).catch(() => undefined);
+    return () => { stop = true; };
+  }, [Boolean(user), needsAge, pathname]); // eslint-disable-line react-hooks/exhaustive-deps -- the session object changes identity on every render
 
   // New Google accounts confirm they are 18+ before using the app.
   useEffect(() => {
@@ -62,21 +75,31 @@ function Frame({ children }: { children: React.ReactNode }) {
           <nav aria-label="Main">
             {MAIN.map(i => <Link key={i.href} href={i.href} aria-current={current(i.href)}>{i.label}</Link>)}
           </nav>
+          <div className="bar-end">
+            {habit && (
+              <Link href="/dashboard" className="habit" data-on={habit.today} aria-label={`${habit.streak} day streak, ${habit.points} points`}>
+                <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c4 12 18 18 18 34a18 18 0 0 1-36 0c0-8 5-12 8-18 2 6 5 7 7 8 1-8 0-16 3-24z" /></svg>
+                <b>{habit.streak}</b><span>{habit.points.toLocaleString('en-IN')} points</span>
+              </Link>
+            )}
+            {guest && <Link href={`/sign-up?callbackUrl=${encodeURIComponent(pathname)}`} className="btn btn-ink bar-go">Save my progress</Link>}
           <details ref={menu}>
-            <summary>{user?.name?.split(' ')[0] ?? 'Menu'}</summary>
+            <summary>{user?.name?.split(' ')[0] ?? (guest ? 'Guest' : 'Menu')}</summary>
             <div className="menu">
               {MAIN.map(i => <Link key={i.href} href={i.href} className="only-small">{i.label}</Link>)}
               {MORE.map(i => <Link key={i.href} href={i.href}>{i.label}</Link>)}
               {user?.role === 'ADMIN' && <><hr />{ADMIN.map(i => <Link key={i.href} href={i.href}>{i.label}</Link>)}</>}
               <hr />
+              {guest && <Link href={`/sign-up?callbackUrl=${encodeURIComponent(pathname)}`} className="only-small">Save my progress</Link>}
               {user
-                ? <button type="button" onClick={() => signOut({ callbackUrl: '/' })}>Sign out</button>
+                ? <button type="button" onClick={() => { if (!guest || window.confirm('You are playing as a guest. Leaving now loses your runs. Leave anyway?')) void signOut({ callbackUrl: '/' }); }}>{guest ? 'Leave' : 'Sign out'}</button>
                 : <Link href={`/sign-in?callbackUrl=${encodeURIComponent(pathname)}`}>Sign in</Link>}
             </div>
           </details>
+          </div>
         </div>
       </header>
-      <main className={FULL_BLEED.some(r => r.test(pathname)) ? undefined : 'padded'}>{needsAge ? null : children}</main>
+      <main className={FULL_BLEED.some(r => r.test(pathname)) ? undefined : DOC.test(pathname) ? 'doc' : 'padded'}>{needsAge ? null : children}</main>
       <footer className="frame-foot">
         <span>Training simulation. Results are educational, not forecasts.</span>
         <Link href="/methodology">Sources</Link>

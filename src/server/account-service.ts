@@ -76,15 +76,16 @@ export async function onNewAccount(userId: string, ctx: RequestContext, method: 
   return { eventId, metaEvent: eligible ? META_EVENT.sign_up!.name : null };
 }
 
-export async function registerWithPassword(body: unknown, ctx: RequestContext) {
+/** With `guestId`, the guest's own account becomes the new one, so their runs and streak carry on. */
+export async function registerWithPassword(body: unknown, ctx: RequestContext, guestId?: string) {
   const input = registerSchema.parse(body);
   const email = input.email.toLowerCase();
   if (await prisma.user.findUnique({ where: { email } })) {
     throw new ServiceError('EMAIL_TAKEN', 409, 'An account with this email already exists.');
   }
-  const user = await prisma.user.create({
-    data: { email, name: input.name, password: await bcrypt.hash(input.password, 12), role: 'USER', isAdult: true },
-  });
+  const data = { email, name: input.name, password: await bcrypt.hash(input.password, 12), role: 'USER', isAdult: true };
+  const claimed = guestId ? await prisma.user.updateMany({ where: { id: guestId, role: 'GUEST' }, data }) : null;
+  const user = claimed?.count ? { id: guestId! } : await prisma.user.create({ data });
   const tracking = await onNewAccount(user.id, ctx, 'credentials', true);
   return { id: user.id, ...tracking };
 }

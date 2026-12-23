@@ -67,9 +67,9 @@ export default function CustomPracticePage() {
   return (
     <div className="max-w-3xl mx-auto space-y-8 animate-fade-in">
       <div>
-        <h1 className="text-3xl font-bold text-text-primary">Custom Practice Campaign</h1>
+        <h1 className="text-3xl font-bold text-text-primary">Set up your own campaign</h1>
         <p className="text-text-secondary mt-1">
-          Configure custom market conditions to test specific campaign scenarios.
+          Choose the market, the money and how hard it should be. This one is scored on ROAS, without returns or GST.
         </p>
       </div>
 

@@ -1,0 +1,91 @@
+/* Hallmark v2.0.0 · theme: custom · idea: "one in nine came back" · vibe: "a bone-white shop wall, bottle green ink, one vermilion return" · paper: bone, paper, haldi, celadon, blush · display+body: Anek Latin (Ek Type) · posture: light, committed colour blocks · signature: a spiral of twelve campaign posters */
+.progress-top { background: var(--color-haldi); padding: clamp(1.75rem, 3.5vw, 3rem) var(--gutter); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 18rem) minmax(0, 1fr); gap: 2rem clamp(1.5rem, 4vw, 4rem); align-items: center; }
+.progress-kabu { width: 100%; height: auto; border-radius: 10px; }
+.ui .progress-streak h1 { font-size: 1.75rem; line-height: 1.1; }
+.progress-streak h1 strong { display: block; font-size: clamp(6rem, 13vw, 11.5rem); font-weight: 750; letter-spacing: -0.06em; line-height: 0.78; font-variant-numeric: tabular-nums; margin-bottom: 0.75rem; }
+.week { list-style: none; margin: 1.25rem 0 0.9rem; padding: 0; display: flex; gap: 0.5rem; }
+.week li { display: grid; justify-items: center; gap: 0.25rem; }
+.week i { width: 2.25rem; height: 2.25rem; border-radius: 50% 50% 50% 8%; rotate: 135deg; background: color-mix(in oklab, var(--color-ink) 14%, transparent); }
+.week li[data-on='true'] i { background: var(--color-vermilion); box-shadow: inset 0.35rem 0.35rem 0 -0.05rem var(--color-vermilion-lit); }
+.week li[data-today='true'] i { outline: 2.5px solid var(--color-ink); outline-offset: 2px; }
+.week b { font-size: 0.9375rem; }
+.progress-rank { display: grid; gap: 1.25rem; }
+.goal-ring { position: relative; width: 10rem; aspect-ratio: 1; }
+.goal-ring svg { width: 100%; height: 100%; rotate: -90deg; }
+.goal-ring circle { fill: none; stroke: color-mix(in oklab, var(--color-ink) 14%, transparent); stroke-width: 15; }
+.goal-ring circle + circle { stroke: var(--color-ink); stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--v)); animation: draw 1100ms var(--ease) 200ms backwards; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+.goal-ring p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1; }
+.goal-ring strong { font-size: 2.75rem; font-weight: 750; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.goal-ring span { font-size: 0.9375rem; margin-top: 0.3rem; }
+.ui .progress-rank h2 { font-size: 2rem; }
+.rank-bar { height: 1rem; margin: 0.7rem 0 0.5rem; background: color-mix(in oklab, var(--color-ink) 14%, transparent); border-radius: 3px; overflow: clip; }
+.rank-bar i { display: block; height: 100%; background: var(--color-vermilion); transform-origin: left; transform: scaleX(var(--v)); }
+
+.progress-now { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); align-items: center; gap: 1.75rem clamp(2rem, 5vw, 5rem); padding: clamp(2rem, 4vw, 3.5rem) var(--gutter); }
+.progress-now img { width: 100%; height: auto; border-radius: 10px; aspect-ratio: 5 / 4; object-fit: cover; }
+.progress-now > div { display: grid; gap: 1rem; justify-items: start; }
+.ui .progress-now h2 { font-size: clamp(2.25rem, 4.6vw, 4.25rem); max-width: 14ch; }
+.days-left { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; width: min(100%, 26rem); height: 1.5rem; }
+.days-left i { background: var(--color-line); border-radius: 2px; }
+.days-left i[data-on='true'] { background: var(--color-ink); }
+
+.progress-daily { background: var(--color-celadon); padding: clamp(2.5rem, 5vw, 4.5rem) var(--gutter); display: grid; gap: 1.75rem; justify-items: center; }
+.ui :is(.progress-daily, .path, .badges) > h2 { font-size: clamp(2rem, 4vw, 3.5rem); }
+
+/* The road: stops swing from side to side like a river of parcels */
+.path { padding: clamp(2.5rem, 5vw, 4.5rem) var(--gutter); }
+.stretch { margin-top: 2.5rem; padding: 1.75rem clamp(1rem, 3vw, 2.5rem) 2.25rem; border-radius: 10px; background: var(--color-paper); }
+.stretch[data-k='1'] { background: var(--color-haldi-light); }
+.stretch[data-k='2'] { background: var(--color-blush); }
+.stretch[data-k='3'] { background: var(--color-celadon); }
+.stretch h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; }
+.ui .stretch h3 { font-size: 1.5rem; }
+.stretch h3 span { font-size: 1.0625rem; font-weight: 550; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.stretch ol { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1.5rem 1rem; }
+.stretch li { transform: translateY(calc(sin(var(--i) * 1.57) * 1.1rem)); }
+.stretch li a { display: grid; justify-items: center; text-align: center; gap: 0.2rem; }
+.stop { position: relative; width: 8.5rem; aspect-ratio: 1; margin-bottom: 0.6rem; }
+.stop img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; box-shadow: 0 0.5rem 0 0 color-mix(in oklab, var(--color-ink) 22%, transparent); transition: transform 420ms linear(0, 0.6 20%, 1.12 45%, 0.97 70%, 1), box-shadow 200ms; }
+.stretch li[data-kind='case'] .stop img { border-radius: 22%; }
+.stretch li a:hover .stop img { transform: translateY(-0.4rem); box-shadow: 0 0.9rem 0 0 color-mix(in oklab, var(--color-ink) 22%, transparent); }
+.stretch li a:active .stop img { transform: translateY(0.5rem); box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-ink) 22%, transparent); transition-duration: 80ms; }
+.stretch li[data-next='true'] .stop img { outline: 5px solid var(--color-vermilion); outline-offset: 5px; }
+.stretch li[data-done='true'] .stop img { box-shadow: 0 0.5rem 0 0 var(--color-bottle); }
+.stretch li[data-locked='true'] .stop img { filter: saturate(0.25) brightness(1.08); }
+.stretch b { line-height: 1.2; font-weight: 650; }
+.stretch small { font-size: 0.9375rem; color: var(--color-ink-soft); font-variant-numeric: tabular-nums; }
+.tick { position: absolute; right: 0; bottom: -0.25rem; width: 2.5rem; height: 2.5rem; }
+.tick circle { fill: var(--color-bottle); }
+.tick path { fill: none; stroke: var(--color-paper); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.lock circle { fill: var(--color-ink); }
+.lock path { stroke-width: 1.8; }
+
+.badges { padding: 0 var(--gutter) clamp(2.5rem, 5vw, 4.5rem); }
+.badges > p { margin-top: 0.5rem; }
+.badges ul { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 2rem 1rem; }
+.badges li { display: grid; align-content: start; justify-items: center; text-align: center; gap: 0.15rem; }
+.medal { width: 7rem; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; margin-bottom: 0.6rem; background: conic-gradient(var(--color-ink) calc(var(--v) * 1turn), var(--color-line) 0); }
+.medal i { width: 5.75rem; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--color-bone); color: color-mix(in oklab, var(--color-ink) 38%, transparent); box-shadow: 0 0 0 4px var(--color-bone); }
+.medal svg { width: 3.25rem; height: 3.25rem; fill: currentColor; }
+.badges li[data-on='true'] .medal i { background: var(--color-haldi); color: var(--color-vermilion-deep); }
+.badges li[data-on='true']:nth-child(3n) .medal i { background: var(--color-bottle); color: var(--color-haldi); }
+.badges li[data-on='true']:nth-child(3n + 1) .medal i { background: var(--color-vermilion); color: var(--color-paper); }
+.badges li[data-on='true'] .medal { transition: rotate 900ms linear(0, 0.5 18%, 1.06 45%, 0.99 70%, 1); }
+.badges li[data-on='true']:hover .medal { rotate: y 1turn; }
+.badges small { font-size: 0.9375rem; color: var(--color-ink-soft); }
+.progress > .run-note { padding: 0 var(--gutter) 3rem; }
+@media (max-width: 60rem) {
+  .progress-top { grid-template-columns: minmax(0, 1fr) minmax(0, 11rem); }
+  .progress-rank { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .goal-ring { width: 8rem; } .goal-ring strong { font-size: 2.25rem; }
+  .progress-now { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  .progress-top { grid-template-columns: minmax(0, 1fr); }
+  .progress-kabu { order: -1; aspect-ratio: 2 / 1; object-fit: cover; object-position: 50% 30%; }
+  .week { justify-content: space-between; }
+  .stretch ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stretch li { transform: none; }
+  .stop { width: 7.5rem; }
+}

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { enforceRateLimit } from '@/server/rate-limit';
 import { requireAuthUser } from '@/server/permissions';
+import { assertMayPlayCampaign } from '@/server/guest-service';
 import { createCampaign } from '@/server/campaign-service';
 import { createCampaignSchema } from '@/validation/campaign';
 import { errorResponse } from '@/server/http-errors';
@@ -11,6 +12,7 @@ export async function POST(request: Request) {
     const user = await requireAuthUser();
     await enforceRateLimit(`run-create:${user.id}`, 30, 3600);
     const validated = createCampaignSchema.parse(await request.json());
+    await assertMayPlayCampaign(user, validated.scenarioSlug);
     const campaign = await createCampaign(user.id, validated);
     return NextResponse.json(campaign, { status: 201 });
   } catch (error) {

@@ -88,12 +88,12 @@ function ConfirmAge() {
 export default function ConfirmAgePage() {
   return (
     <AuthProvider>
-      <div className="min-h-screen bg-surface-0 text-text-primary">
+      <div className="ui frame">
         <PublicHeader />
-        <main className="max-w-md mx-auto px-4 py-12 space-y-6">
+        <main className="doc">
           <div>
             <h1 className="text-2xl font-extrabold">One quick check</h1>
-            <p className="text-sm text-text-secondary mt-2">Asli ROAS Lab is for people aged 18 and over.</p>
+            <p className="text-sm text-text-secondary mt-2">GrowthLab is for people aged 18 and over.</p>
           </div>
           <ConfirmAge />
         </main>

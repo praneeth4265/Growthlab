@@ -6,7 +6,7 @@
 .spiral-helix { position: absolute; transform-style: preserve-3d; will-change: transform; }
 .spiral-poster { --away: 0; position: absolute; width: var(--w); height: var(--w); margin: calc(var(--w) / -2); transform-style: preserve-3d; transform: translateY(calc(var(--w) * var(--i) * 0.52)) rotateY(calc(var(--i) * 45deg)) translateZ(calc(var(--w) * 1.5)); }
 .spiral-poster > div { position: absolute; inset: 0; transform-style: preserve-3d; }
-.spiral-poster svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4px; }
+.spiral-poster img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4px; }
 /* Thin paper: the print shows through from behind. Further round means further off, so it fades towards the wall. */
 .spiral-poster > div::before, .spiral-poster > div::after { content: ''; position: absolute; inset: -1px; border-radius: 4px; background: var(--color-bone); opacity: calc(var(--away) * 0.66); transform: translateZ(1px); backface-visibility: hidden; }
 .spiral-poster > div::before { transform: rotateY(180deg) translateZ(1px); }
@@ -54,3 +54,4 @@
   .spiral-facts dl div, .spiral-facts dl div:last-child { display: block; border: 0; padding: 0; }
   .spiral-facts dt { font-size: 0.9375rem; }
 }
+.spiral-guest { margin-top: 0.75rem; }

@@ -10,13 +10,14 @@ export const metadata: Metadata = {
 };
 
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
-const UPDATED = '19 December 2026';
+const UPDATED = '23 December 2026';
 
 const ITEMS: Array<{ what: string; why: string; basis: string; kept: string }> = [
   { what: 'Name and email address', why: 'Your account, sign-in, and replies to your requests', basis: 'Needed to provide the service', kept: 'Until you delete your account' },
   { what: 'Password (stored only as a one-way hash), or your Google sign-in', why: 'Signing you in', basis: 'Needed to provide the service', kept: 'Until you delete your account' },
   { what: '"18 or older: yes or no"', why: 'The site is for adults only. Your date of birth is checked in your browser and never sent or stored', basis: 'Needed to provide the service', kept: 'Until you delete your account' },
-  { what: 'Your practice: runs, daily decisions, case answers, scores, batch membership', why: 'Running the simulator, your skill map, personal bests and streak', basis: 'Needed to provide the service', kept: 'Until you delete your account' },
+  { what: 'Your practice: runs, daily decisions, case answers, daily five, scores, batch membership', why: 'Running the simulator, your progress, points, badges, personal bests and streak', basis: 'Needed to provide the service', kept: 'Until you delete your account' },
+  { what: 'Playing as a guest: a random account number, your runs, case answers and daily five. No name or email', why: 'Letting you play before you make an account. If you sign up, this becomes your account', basis: 'Needed to provide the service', kept: 'Deleted after 30 days without a visit, or kept with your account if you make one' },
   { what: 'Where you first came from: campaign tags in the link, an invite code, the referring website', why: 'Knowing which channels bring learners', basis: 'Needed to run and improve the service; contains no identifier on its own', kept: 'Until you delete your account (90 days in the cookie)' },
   { what: 'Event log: names of actions such as "case completed", with an event id and coarse details (no email, no scores, no money values)', why: 'Counting how the product is used', basis: 'Needed to run the service; browser events only with analytics or ads consent', kept: 'Kept without your user id after you delete your account' },
   { what: 'Your cookie choices (version and time)', why: 'Proof of what you agreed to', basis: 'Legal duty', kept: 'Kept without your user id after you delete your account' },
@@ -45,9 +46,9 @@ const PROCESSORS = [
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-surface-0 text-text-primary">
+    <div className="ui frame">
       <PublicHeader />
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8 text-sm text-text-secondary leading-relaxed">
+      <main className="doc">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary">Privacy notice</h1>
           <p className="mt-2">Last updated {UPDATED} · notice version {CONSENT_VERSION}</p>

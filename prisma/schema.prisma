@@ -18,7 +18,7 @@ model User {
   name      String?
   /// Null for accounts that sign in with Google only
   password  String?
-  /// USER, TRAINER (created a batch) or ADMIN
+  /// GUEST (no name, email or password yet), USER, TRAINER (created a batch) or ADMIN
   role      String   @default("USER")
   /// 18+ confirmed in the browser. Date of birth is never sent or stored.
   isAdult   Boolean  @default(false)
@@ -44,6 +44,7 @@ model User {
 
   campaigns    Campaign[]
   caseAttempts CaseAttempt[]
+  dailyAnswers DailyAnswer[]
   batch        Batch?    @relation("BatchMembers", fields: [batchId], references: [id], onDelete: SetNull)
   organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: SetNull)
   ownedBatches Batch[]   @relation("BatchOwner")
@@ -266,6 +267,22 @@ model ExperimentDayResult {
 }
 
 /// One attempt at a diagnosis case. Evidence is revealed per unlock; answers are scored by a deterministic rubric.
+/// One "daily five" per person per day (India time).
+model DailyAnswer {
+  id        String   @id @default(cuid())
+  userId    String
+  /// YYYY-MM-DD in India time
+  day       String
+  /// JSON array of five booleans: did they say it made money
+  answers   String
+  correct   Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+}
+
 model CaseAttempt {
   id          String    @id @default(cuid())
   userId      String

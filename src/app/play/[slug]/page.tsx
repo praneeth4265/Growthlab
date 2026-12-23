@@ -4,6 +4,9 @@ import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PublicHeader } from '@/components/shared/public-header';
+import { GuestDialog } from '@/components/auth/guest';
+import { Art, briefArt } from '@/components/art/art';
+import AuthProvider from '@/components/shared/auth-provider';
 import { BreakEven } from '@/components/campaign/break-even-card';
 import type { StartingBreakEven } from '@/domain/simulation/d2c';
 
@@ -27,6 +30,7 @@ export default function PlayBriefPage({ params }: { params: Promise<{ slug: stri
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
+  const [ask, setAsk] = useState<{ full: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,11 +55,12 @@ export default function PlayBriefPage({ params }: { params: Promise<{ slug: stri
         body: JSON.stringify({ scenarioSlug: slug, title: preview?.title ?? 'Brief', industry: 'FASHION', durationDays: 14, totalBudget: 140000 }),
       });
       if (res.status === 401) {
-        router.push(`/sign-up?callbackUrl=${encodeURIComponent(`/play/${slug}`)}`);
+        setAsk({ full: null });
         return;
       }
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Unable to start this brief.');
+      if (data.code === 'GUEST_LIMIT') return setAsk({ full: data.error });
+      if (!res.ok) throw new Error(data.error || 'Could not start this campaign.');
       router.push(`/campaigns/${data.id}/briefing`);
     } catch (e) {
       setError((e as Error).message);
@@ -65,6 +70,7 @@ export default function PlayBriefPage({ params }: { params: Promise<{ slug: stri
   };
 
   return (
+    <AuthProvider>
     <div className="ui frame">
       <PublicHeader />
       <main>
@@ -72,8 +78,9 @@ export default function PlayBriefPage({ params }: { params: Promise<{ slug: stri
         {!preview && !error && <p className="run-wait" role="status">Opening the campaign…</p>}
         {preview && (
           <>
-            <header className="brief-head">
+            <header className="brief-head has-art">
               <h1>{preview.title}</h1>
+              <Art name={briefArt(slug)} sizes="(max-width: 56rem) 92vw, 34vw" eager />
               {preview.breakEven && <BreakEven breakEven={preview.breakEven} />}
             </header>
             <div className="brief-body">
@@ -83,12 +90,14 @@ export default function PlayBriefPage({ params }: { params: Promise<{ slug: stri
                 <Link href="/demo">Try the 7-day demo first</Link>
               </div>
               <p className="run-note">
-                {preview.durationDays} days, ₹{preview.totalBudget.toLocaleString('en-IN')} budget. You need a free account (18+) so your run is saved. Modelled. Seeded from public benchmarks. <Link href="/methodology">See the sources</Link>
+                {preview.durationDays} days, ₹{preview.totalBudget.toLocaleString('en-IN')} budget. Modelled. Seeded from public benchmarks. <Link href="/methodology">See the sources</Link>
               </p>
             </div>
           </>
         )}
       </main>
+      <GuestDialog open={ask !== null} full={ask?.full} back={`/play/${slug}`} onClose={() => setAsk(null)} onReady={async () => { setAsk(null); await start(); }} />
     </div>
+    </AuthProvider>
   );
 }

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
+import { Art, briefArt } from '@/components/art/art';
 import { BreakEven } from '@/components/campaign/break-even-card';
 import type { CampaignSummary, PublicCampaignConfig } from '@/server/campaign-dto';
 
@@ -49,8 +50,9 @@ export default function BriefingPage({ params }: { params: Promise<{ campaignId:
   return (
     <>
       {error && <p role="alert" className="run-alert">{error}</p>}
-      <header className="brief-head">
+      <header className="brief-head has-art">
         <h1>{campaign.title}</h1>
+        <Art name={briefArt(config.scenarioSlug)} sizes="(max-width: 56rem) 92vw, 34vw" eager />
         {config.breakEven && <BreakEven breakEven={config.breakEven} />}
       </header>
       <div className="brief-body">

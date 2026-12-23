@@ -1,3 +1,4 @@
+import { assertAccount } from '@/server/guest-service';
 import { NextResponse } from 'next/server';
 import { errorResponse } from '@/server/http-errors';
 import { requireAuthUser } from '@/server/permissions';
@@ -9,6 +10,7 @@ import { syncAfterResponse } from '@/server/gtm/contact-sync';
 export async function PUT(request: Request) {
   try {
     const user = await requireAuthUser();
+    assertAccount(user);
     await enforceRateLimit(`org-set:${user.id}`, 20, 60 * 60);
     const result = await setUserOrganisation(user.id, await request.json());
     syncAfterResponse(user.id);

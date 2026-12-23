@@ -1,7 +1,7 @@
 // ─── Practice streak ─────────────────────────────────────────────────────────
-// Counts days with at least one completed simulated day or submitted case.
+// Counts days with at least one simulated day, submitted case or daily five.
 // One free rest day per week (Monday to Sunday). Today never breaks a streak:
-// the day is not over yet. No warnings, XP or penalties are built on this.
+// the day is not over yet. Points and badges sit on top (rewards.ts); no warnings or penalties do.
 
 import { addDays, weekStart } from './days';
 

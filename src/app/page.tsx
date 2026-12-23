@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Hub } from '@lucasmarkes/hairline/react';
+import { Art } from '@/components/art/art';
+import { Kinetic } from '@/components/art/kinetic';
+import { DailyFive } from '@/components/habit/daily-five';
 import { Bill } from '@/components/home/bill';
 import { billData } from '@/components/home/bill-data';
 import { Brands, type HomeBrand } from '@/components/home/brands';
@@ -12,6 +14,7 @@ import { BRIEFS, CATEGORY_PROFILES } from '@/domain/briefs/catalogue';
 import { CASES } from '@/domain/cases/catalogue';
 import { runCase } from '@/domain/cases/engine';
 import { SKILL_LABELS } from '@/domain/cases/types';
+import { startingBreakEven } from '@/domain/simulation/d2c';
 import { dryRun } from '@/domain/simulation/engine';
 import './home.css';
 
@@ -34,10 +37,12 @@ const fortnight: FortnightDay[] = dryRun(festive.config).filter(d => d.dayNumber
   day: d.dayNumber, roas: d.roas, profit: Math.round(d.d2c?.deliveredProfit ?? 0), orders: d.d2c?.orders ?? 0, returned: d.d2c?.rtoOrders ?? 0,
 }));
 
+const launch = startingBreakEven(BRIEFS.find(b => b.slug === 'fashion-launch')!.config)!;
+
 const SITUATION: Record<string, string> = { LAUNCH: 'First two weeks', SCALE: 'Double the spend', FESTIVE: 'Diwali fortnight', PROFIT_FIX: 'Good ROAS, no profit' };
 const brands: HomeBrand[] = (['FASHION', 'BEAUTY', 'NUTRACEUTICALS'] as const).map(key => ({
   key, name: CATEGORY_PROFILES[key].brand, product: CATEGORY_PROFILES[key].product, price: inr(CATEGORY_PROFILES[key].price),
-  briefs: BRIEFS.filter(b => b.category === key).map(b => ({ slug: b.slug, label: SITUATION[b.situation] })),
+  briefs: BRIEFS.filter(b => b.category === key).map(b => ({ slug: b.slug, label: SITUATION[b.situation], situation: b.situation })),
 }));
 
 export default function HomePage() {
@@ -54,7 +59,12 @@ export default function HomePage() {
         <Link href="/sign-in" className="nav-in">Sign in</Link>
       </header>
       <main id="main">
-        <Hero brand={fashion.brand} price={inr(fashion.price)} returnCost={inr(returnCost)} />
+        <Hero brand={fashion.brand} price={inr(fashion.price)} returnCost={inr(returnCost)} need={`${launch.trueBreakEvenRoas!.toFixed(2)}×`} />
+        <section className="today" aria-labelledby="today-title">
+          <Kinetic id="today-title" lines={['Did this ad', 'make money?']} />
+          <p>Five a day, the same five for everyone. Throw the card right if it did, left if it did not.</p>
+          <DailyFive signedIn={false} />
+        </section>
         <Bill brands={billData()} />
         <CaseDrum cases={cases} />
         <Fortnight days={fortnight} brand={fashion.brand} slug={festive.slug} />
@@ -62,11 +72,11 @@ export default function HomePage() {
         <section className="trainers" aria-labelledby="trainers-title">
           <div>
             <div>
-              <h2 id="trainers-title">Teaching a batch? Send them one link</h2>
+              <Kinetic id="trainers-title" lines={['Teaching a batch?', 'Send them one link']} />
               <p>You see how many joined, how many runs they finished and how many cases they passed. You never see one learner’s answers.</p>
               <Link href="/sign-up?callbackUrl=/batches" className="btn btn-ink">Set up a batch</Link>
             </div>
-            <Hub intensity={0.9} theme="light" label="Line drawing of a hub linked to eight tiles, like one trainer and a class; a tile lifts under the pointer." />
+            <Art name="batch" sizes="(max-width: 56rem) 92vw, 44vw" />
           </div>
         </section>
       </main>
