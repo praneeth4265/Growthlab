@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { RotateCcw } from 'lucide-react';
 
 /** Starts a new run of the same brief and opens its briefing. The finished run stays as it is. */
 export function ReplayButton({ campaignId, className }: { campaignId: string; className?: string }) {
@@ -34,9 +33,8 @@ export function ReplayButton({ campaignId, className }: { campaignId: string; cl
         type="button"
         onClick={handleReplay}
         disabled={busy}
-        className={className ?? 'inline-flex items-center gap-2 rounded-xl bg-surface-2 border border-border-subtle px-4 py-2 text-xs font-bold text-text-primary hover:border-brand-500/50 transition-all disabled:opacity-50'}
+        className={className ?? 'btn btn-line'}
       >
-        <RotateCcw className="h-4 w-4" />
         {busy ? 'Starting…' : 'Play again'}
       </button>
       {error && <span role="alert" className="text-xs text-danger">{error}</span>}

@@ -10,11 +10,9 @@ export const metadata: Metadata = {
 
 export default function DemoPage() {
   return (
-    <div className="min-h-screen bg-surface-0 text-text-primary">
+    <div className="ui frame">
       <PublicHeader />
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
-        <DemoClient />
-      </main>
+      <main><DemoClient /></main>
     </div>
   );
 }

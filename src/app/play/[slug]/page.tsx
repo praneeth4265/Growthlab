@@ -4,7 +4,7 @@ import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PublicHeader } from '@/components/shared/public-header';
-import { BreakEvenCard } from '@/components/campaign/break-even-card';
+import { BreakEven } from '@/components/campaign/break-even-card';
 import type { StartingBreakEven } from '@/domain/simulation/d2c';
 
 interface Preview {
@@ -65,33 +65,27 @@ export default function PlayBriefPage({ params }: { params: Promise<{ slug: stri
   };
 
   return (
-    <div className="min-h-screen bg-surface-0 text-text-primary">
+    <div className="ui frame">
       <PublicHeader />
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        {!preview && !error && <p className="text-xs text-text-tertiary">Loading the brief…</p>}
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      <main>
+        {error && <p role="alert" className="run-alert">{error}</p>}
+        {!preview && !error && <p className="run-wait" role="status">Opening the campaign…</p>}
         {preview && (
           <>
-            <div>
-              <p className="text-xs font-semibold text-brand-400">
-                Free brief · {preview.durationDays} days · ₹{preview.totalBudget.toLocaleString('en-IN')} budget · {preview.difficulty.toLowerCase()}
+            <header className="brief-head">
+              <h1>{preview.title}</h1>
+              {preview.breakEven && <BreakEven breakEven={preview.breakEven} />}
+            </header>
+            <div className="brief-body">
+              <p className="demo-lead">{preview.summary}</p>
+              <div className="brief-go">
+                <button type="button" className="btn btn-ink" onClick={() => void start()} disabled={starting}>{starting ? 'Starting…' : 'Run this campaign'}</button>
+                <Link href="/demo">Try the 7-day demo first</Link>
+              </div>
+              <p className="run-note">
+                {preview.durationDays} days, ₹{preview.totalBudget.toLocaleString('en-IN')} budget. You need a free account (18+) so your run is saved. Modelled. Seeded from public benchmarks. <Link href="/methodology">See the sources</Link>
               </p>
-              <h1 className="text-2xl sm:text-3xl font-extrabold mt-2">{preview.title}</h1>
-              <p className="text-sm text-text-secondary mt-2">{preview.summary}</p>
             </div>
-            {preview.breakEven && <BreakEvenCard breakEven={preview.breakEven} />}
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => void start()}
-                disabled={starting}
-                className="rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white disabled:opacity-50"
-              >
-                {starting ? 'Starting…' : 'Play this brief'}
-              </button>
-              <Link href="/demo" className="rounded-xl bg-surface-2 border border-border-subtle px-5 py-3 text-sm font-bold">Try the 7-day demo first</Link>
-            </div>
-            <p className="text-xs text-text-tertiary">You need a free account (18+) to play full briefs, so your runs are saved.</p>
           </>
         )}
       </main>

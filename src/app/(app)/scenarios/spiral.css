@@ -1,0 +1,50 @@
+/* Hallmark v2.0.0 · theme: custom · idea: "the page is one shipment, and one parcel in it came back" · vibe: "post-office red, cartons, a plain bill" · paper: post red, label white, kraft · display+body: Anek Latin (Ek Type) · posture: committed colour blocks · signature: nine parcels you can flick, one is a return */
+.spiral { position: relative; height: calc(100svh + (var(--n) - 1) * 62svh); background: var(--color-kraft); }
+.spiral-stage { position: sticky; top: 4.0625rem; height: calc(100svh - 4.0625rem); overflow: clip; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.spiral-canvas { position: absolute; inset: 0; }
+.spiral-side { position: relative; grid-column: 2; align-self: center; padding: 1.5rem var(--gutter) 1.5rem 0; max-width: 36rem; pointer-events: none; }
+.spiral-side > * { pointer-events: auto; }
+.spiral-pick { min-height: 22rem; display: flex; flex-direction: column; }
+.spiral-brand { font-weight: 600; font-size: 1.1875rem; }
+.ui .spiral-pick h2 { font-size: clamp(2.5rem, 4.4vw, 4.25rem); margin-top: 0.35rem; line-height: 0.93; }
+.ui .spiral-summary { margin-top: 1.25rem; font-size: 1.1875rem; line-height: 1.42; }
+.spiral-pick dl { display: flex; flex-wrap: wrap; gap: 0.75rem 2.25rem; margin: 1.5rem 0 0; }
+.spiral-pick dt { font-size: 0.9375rem; }
+.spiral-pick dd { margin: 0; font-size: 1.625rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ui .spiral-best { margin-top: 1.25rem; font-size: 1rem; }
+.ui .spiral-error { margin-top: 1rem; font-weight: 600; color: var(--color-red-deep); }
+.spiral-side .btn { margin-top: 1rem; }
+.spiral-index { display: flex; flex-wrap: wrap; gap: 1rem 1.75rem; margin-top: 2rem; }
+.ui .spiral-index h3 { font-size: 0.9375rem; font-weight: 550; letter-spacing: 0; font-stretch: 100%; margin-bottom: 0.4rem; }
+.spiral-index ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.25rem; }
+.spiral-index button { width: 2.75rem; height: 2.75rem; border-radius: 4px; font-weight: 650; font-variant-numeric: tabular-nums; background: var(--color-kraft-light); transition: background-color 160ms, transform 160ms var(--ease); }
+.spiral-index button:hover { transform: translateY(-2px); }
+.spiral-index button[aria-current='true'] { background: var(--color-ink); color: var(--color-label); }
+.spiral-after { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; padding: 1.5rem var(--gutter); background: var(--color-label); }
+.spiral-after a { text-decoration: underline; text-underline-offset: 0.25em; }
+
+/* Without scrolling (reduced motion) or without 3D, the numbered buttons choose. */
+.spiral[data-flat='true'] { height: auto; }
+.spiral[data-flat='true'] .spiral-stage { position: relative; top: 0; min-height: 40rem; height: auto; }
+
+@media (max-width: 56rem) {
+  .spiral-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .spiral-canvas { inset: 0 0 auto; height: calc(100% - 21.5rem); }
+  .spiral-side { grid-column: 1; grid-row: 2; padding: 0 var(--gutter) 1rem; max-width: none; height: 21.5rem; display: flex; flex-direction: column; }
+  .spiral-pick { min-height: 0; flex: 1; }
+  .ui .spiral-pick h2 { font-size: 2.25rem; }
+  .ui .spiral-brand, .ui .spiral-summary { font-size: 1rem; }
+  .ui .spiral-summary { margin-top: 0.5rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .spiral-pick dl { margin-top: 0.75rem; gap: 0.5rem 1.5rem; }
+  .spiral-pick dd { font-size: 1.25rem; }
+  .spiral-pick dt { font-size: 0.875rem; }
+  .ui .spiral-best { display: none; }
+  .spiral-side .btn { width: 100%; margin-top: 0.75rem; }
+  .spiral-index { flex-wrap: nowrap; gap: 0.25rem; margin-top: 0.75rem; }
+  .spiral-index div { flex: 1; }
+  .spiral-index ol { gap: 2px; }
+  .ui .spiral-index h3 { display: none; }
+  .spiral-index li { flex: 1; }
+  .spiral-index button { width: 100%; }
+  .spiral[data-flat='true'] .spiral-stage { min-height: calc(100svh - 4.0625rem); }
+}

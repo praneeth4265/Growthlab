@@ -1,38 +1,19 @@
 import type { StartingBreakEven } from '@/domain/simulation/d2c';
-import { ModelledLabel } from '@/components/shared/modelled-label';
+import '@/components/run/run.css';
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+const x = (n: number | null) => (n === null ? 'None' : `${n.toFixed(2)}×`);
 
-/** The first thing a learner sees on a brief: what ROAS actually breaks even, and what a naive calculation says. */
-export function BreakEvenCard({ breakEven }: { breakEven: StartingBreakEven }) {
-  const { trueBreakEvenRoas, naiveBreakEvenRoas, contributionPerOrder, blendedRtoRate, codShare, price } = breakEven;
+/** What ROAS really breaks even for this brand, next to what the usual shortcut says. */
+export function BreakEven({ breakEven: b }: { breakEven: StartingBreakEven }) {
   return (
-    <section aria-labelledby="break-even-title" className="rounded-2xl border border-brand-500/30 bg-brand-500/5 p-6 space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="break-even-title" className="text-base font-bold text-text-primary">Break-even ROAS for this brand</h2>
-        <ModelledLabel />
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="rounded-xl bg-surface-1 border border-border-subtle p-4">
-          <p className="text-xs text-text-secondary">True break-even</p>
-          <p className="text-3xl font-extrabold text-brand-400 font-mono">
-            {trueBreakEvenRoas !== null ? `${trueBreakEvenRoas.toFixed(2)}×` : 'Not profitable'}
-          </p>
-          <p className="text-xs text-text-tertiary mt-1">After GST, COD, returns, shipping and fees</p>
-        </div>
-        <div className="rounded-xl bg-surface-1 border border-border-subtle p-4">
-          <p className="text-xs text-text-secondary">Naive break-even</p>
-          <p className="text-3xl font-extrabold text-text-primary font-mono">
-            {naiveBreakEvenRoas !== null ? `${naiveBreakEvenRoas.toFixed(2)}×` : '—'}
-          </p>
-          <p className="text-xs text-text-tertiary mt-1">Price minus product, packaging, shipping and gateway fee</p>
-        </div>
-      </div>
-      <p className="text-sm text-text-secondary leading-relaxed">
-        Each order sells for {inr(price)}. With {Math.round(codShare * 100)}% cash on delivery and about{' '}
-        {Math.round(blendedRtoRate * 100)}% of orders returned, a placed order earns {inr(contributionPerOrder)} before ads.
-        That is the most you can pay per purchase and still break even.
+    <div className="even">
+      <div><strong>{x(b.trueBreakEvenRoas)}</strong><p>{b.trueBreakEvenRoas === null ? 'No ROAS breaks even: each order loses money before ads.' : 'is the ROAS this brand needs to break even'}</p></div>
+      <div><strong>{x(b.naiveBreakEvenRoas)}</strong><p>is what the usual shortcut says, before returns and GST</p></div>
+      <p>
+        An order sells for {inr(b.price)}. {Math.round(b.codShare * 100)}% pay cash on delivery and about {Math.round(b.blendedRtoRate * 100)}% come back,
+        so {b.contributionPerOrder >= 0 ? `${inr(b.contributionPerOrder)} is left to pay for the ads that won it` : `each order loses ${inr(Math.abs(b.contributionPerOrder))} before ads`}.
       </p>
-    </section>
+    </div>
   );
 }

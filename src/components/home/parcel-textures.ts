@@ -166,3 +166,45 @@ export function sideTexture(kind: 'side' | 'lid') {
   }
   return finish(c);
 }
+
+/** A carton in the campaign chute: whose campaign it is, and what is going on. */
+export function campaignTexture(w: number, h: number, p: { brand: string; title: string; number: number }, font: string) {
+  const { c, g, r } = board(w, h, p.number + 200);
+  const [W, H] = [c.width, c.height];
+  tape(g, W, H);
+  const [lw, lh] = [W * 0.86, H * 0.72];
+  g.save();
+  g.translate(W / 2 + (r() - 0.5) * 10, H / 2);
+  g.rotate((r() - 0.5) * 0.045);
+  g.translate(-lw / 2, -lh / 2);
+  g.shadowColor = 'rgba(40,20,5,0.35)';
+  g.shadowBlur = 5;
+  g.shadowOffsetY = 2;
+  g.fillStyle = '#fbfaf8';
+  g.fillRect(0, 0, lw, lh);
+  g.shadowColor = 'transparent';
+  const pad = lw * 0.06;
+  g.fillStyle = INK;
+  g.textBaseline = 'top';
+  g.font = `550 ${lw * 0.066}px ${font}`;
+  g.fillText(p.brand, pad, pad * 0.9);
+  g.fillRect(pad, lh * 0.21, lw - pad * 2, 2);
+  g.font = `700 ${lw * 0.128}px ${font}`;
+  // Two lines at most: break at the space nearest the middle when the title is wide.
+  const lines = g.measureText(p.title).width > lw - pad * 2 ? halve(p.title) : [p.title];
+  lines.forEach((line, i) => g.fillText(line, pad, lh * 0.265 + i * lw * 0.13));
+  barcode(g, pad, lh * 0.77, lw * 0.42, lh * 0.15, r);
+  g.textAlign = 'right';
+  g.fillStyle = RED;
+  g.font = `750 ${lw * 0.15}px ${font}`;
+  g.fillText(String(p.number), lw - pad, lh * 0.745);
+  g.restore();
+  return finish(c);
+}
+
+function halve(text: string): string[] {
+  const mid = text.length / 2;
+  const spaces = [...text.matchAll(/ /g)].map(m => m.index);
+  const at = spaces.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
+  return at === undefined ? [text] : [text.slice(0, at), text.slice(at + 1)];
+}

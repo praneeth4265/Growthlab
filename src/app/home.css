@@ -2,26 +2,6 @@
 /* critique: one signature per screen; red means a return on this page and money lost in the app */
 /* answered: 40 .home ink-on-red is never used as text (each red section sets label white); F15 gaps differ by section on purpose */
 
-:root {
-  --color-red: oklch(0.52 0.2 27);
-  --color-red-deep: oklch(0.33 0.125 25);
-  --color-label: oklch(0.985 0.002 60);
-  --color-kraft: oklch(0.76 0.078 68);
-  --color-kraft-deep: oklch(0.55 0.075 62);
-  --color-ink: oklch(0.2 0.018 45);
-  --color-ink-soft: oklch(0.4 0.02 45);
-  --color-line: oklch(0.2 0.018 45 / 0.16);
-  --color-shade: oklch(0.2 0.03 45);
-  --color-line-soft: oklch(0.2 0.018 45 / 0.06);
-  --color-bar-tax: oklch(0.72 0.012 60);
-  --color-kraft-light: oklch(0.86 0.05 75);
-  --color-cast: oklch(0.2 0.03 45 / 0.3);
-  --color-draw-mid: oklch(0.5 0.02 45);
-  --color-draw-low: oklch(0.8 0.01 60);
-  --color-draw-kraft-mid: oklch(0.4 0.04 55);
-  --color-draw-kraft-low: oklch(0.6 0.06 62);
-}
-
 .home {
   --font-body: var(--font-anek), ui-sans-serif, system-ui, sans-serif;
   --gutter: clamp(1.25rem, 4vw, 4rem);
@@ -52,19 +32,6 @@ html:has(.home), body:has(.home) { overflow-x: clip; background: var(--color-red
 
 .home .skip { position: absolute; left: -999rem; }
 .home .skip:focus { left: var(--gutter); top: 1rem; z-index: 60; background: var(--color-label); padding: 0.75rem 1rem; }
-
-/* Controls */
-.home .btn {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 3.5rem; padding: 0 1.75rem;
-  border-radius: 6px; font-weight: 650; font-size: 1.1875rem; white-space: nowrap; line-height: 1;
-  transition: transform 180ms var(--ease), background-color 180ms;
-}
-.home .btn:hover { transform: translateY(-3px); }
-.home .btn:active { transform: translateY(1px) scale(0.985); transition-duration: 60ms; }
-.home .btn-label { background: var(--color-label); color: var(--color-ink); }
-.home .btn-ink { background: var(--color-ink); color: var(--color-label); }
-.home .link-on-red { color: var(--color-label); font-weight: 550; text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; min-height: 2.75rem; display: inline-flex; align-items: center; }
-.home .link-on-red:hover { text-decoration-thickness: 3px; }
 
 /* Nav */
 .home-nav {
