@@ -60,7 +60,8 @@ export async function drainOutbox({ limit = 20, now = new Date() } = {}) {
           [DELIVERY_HEADER]: m.id,
         },
         body,
-        signal: AbortSignal.timeout(8000),
+        // n8n answers only after Brevo and HubSpot accepted the contact.
+        signal: AbortSignal.timeout(25_000),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       await prisma.outboxMessage.update({ where: { id: m.id }, data: { status: 'SENT', sentAt: new Date(), lastError: null } });

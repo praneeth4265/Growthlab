@@ -1,5 +1,6 @@
 {
-  "name": "Asli ROAS Lab: outbox router",
+  "id": "alrOutboxRouter1",
+  "name": "Outbox router",
   "nodes": [
     {
       "id": "outbox-webhook",
@@ -13,7 +14,7 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "asli-roas-lab-outbox",
-        "responseMode": "onReceived",
+        "responseMode": "responseNode",
         "options": {
           "rawBody": true
         }
@@ -26,11 +27,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        260,
+        220,
         300
       ],
       "parameters": {
-        "jsCode": "// Verify the app's HMAC signature on the raw body, then pass the message on.\n// Needs NODE_FUNCTION_ALLOW_BUILTIN=crypto and N8N_BLOCK_ENV_ACCESS_IN_NODE=false.\nconst crypto = require('crypto');\nconst item = $input.first();\nconst raw = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\nconst h = item.json.headers;\nconst ts = Number(h['x-alr-timestamp']);\nconst sig = String(h['x-alr-signature'] || '');\nconst secret = $env.ALR_WEBHOOK_SECRET;\nif (!secret || !ts || Math.abs(Date.now() / 1000 - ts) > 300) throw new Error('Stale or unsigned delivery');\nconst expected = crypto.createHmac('sha256', secret).update(ts + '.' + raw).digest('hex');\nif (sig.length !== 64 || !crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(sig, 'hex'))) throw new Error('Bad signature');\nconst msg = JSON.parse(raw);\nreturn [{ json: { deliveryId: h['x-alr-delivery'], topic: msg.topic, payload: msg.payload } }];"
+        "jsCode": "// Check the app's HMAC signature over the raw body.\nconst crypto = require('crypto');\nconst item = $input.first();\nconst raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\nconst h = item.json.headers;\nconst ts = Number(h['x-alr-timestamp']);\nconst sig = String(h['x-alr-signature'] || '');\nconst secret = $env.ALR_WEBHOOK_SECRET;\nif (!secret) throw new Error('ALR_WEBHOOK_SECRET is not set');\nif (!ts || Math.abs(Date.now() / 1000 - ts) > 300) throw new Error('Stale or unsigned delivery');\nconst expected = crypto.createHmac('sha256', secret).update(ts + '.' + raw).digest('hex');\nif (!/^[0-9a-f]{64}$/.test(sig) || !crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(sig, 'hex'))) throw new Error('Bad signature');\nconst msg = JSON.parse(raw);\nreturn [{ json: { deliveryId: h['x-alr-delivery'], topic: msg.topic, payload: msg.payload } }];"
       }
     },
     {
@@ -39,7 +40,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3,
       "position": [
-        520,
+        440,
         300
       ],
       "parameters": {
@@ -113,13 +114,13 @@
       }
     },
     {
-      "id": "to-hubspot-",
-      "name": "To HubSpot?",
+      "id": "for-brevo",
+      "name": "For Brevo?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        780,
-        60
+        700,
+        40
       ],
       "parameters": {
         "conditions": {
@@ -130,66 +131,8 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ $json.payload.destinations.hubspot }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "hubspot-upsert-contact",
-      "name": "HubSpot upsert contact",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1040,
-        0
-      ],
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ inputs: [{ idProperty: 'email', id: $json.payload.email, properties: {\n  email: $json.payload.email,\n  firstname: $json.payload.firstName || '',\n  company: $json.payload.organisation ? $json.payload.organisation.name : '',\n  alr_org_kind: $json.payload.organisation ? $json.payload.organisation.kind : '',\n  alr_score: $json.payload.score.points,\n  alr_score_band: $json.payload.score.band,\n  route: $json.payload.score.route || '',\n  alr_segments: ($json.payload.score.segments || []).join(';'),\n  alr_contact_consent: $json.payload.consents.contact\n} }] }) }}",
-        "options": {
-          "timeout": 20000
-        }
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "HubSpot private app token (Bearer)"
-        }
-      }
-    },
-    {
-      "id": "to-brevo-",
-      "name": "To Brevo?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [
-        780,
-        180
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "typeValidation": "loose"
-          },
-          "combinator": "and",
-          "conditions": [
-            {
-              "leftValue": "={{ $json.payload.destinations.brevo }}",
-              "rightValue": true,
+              "leftValue": "={{ $('Verify signature').first().json.payload.destinations.brevo }}",
+              "rightValue": "",
               "operator": {
                 "type": "boolean",
                 "operation": "true",
@@ -206,8 +149,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1040,
-        180
+        920,
+        -40
       ],
       "parameters": {
         "method": "POST",
@@ -216,43 +159,96 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ email: $json.payload.email, attributes: { FIRSTNAME: $json.payload.firstName || '' }, listIds: [Number($env.BREVO_LIST_ID)], updateEnabled: true }) }}",
+        "jsonBody": "={{ JSON.stringify({\n  email: $('Verify signature').first().json.payload.email, attributes: { FIRSTNAME: $('Verify signature').first().json.payload.firstName || '' }, listIds: [Number($env.BREVO_LIST_ID)], updateEnabled: true\n}) }}",
         "options": {
           "timeout": 20000
         }
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "",
-          "name": "Brevo API key (api-key header)"
+          "id": "alrBrevo00000001",
+          "name": "Brevo"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "for-hubspot",
+      "name": "For HubSpot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Verify signature').first().json.payload.destinations.hubspot }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
         }
       }
     },
     {
-      "id": "hubspot-gdpr-delete",
-      "name": "HubSpot GDPR delete",
+      "id": "hubspot-upsert-contact",
+      "name": "HubSpot upsert contact",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        780,
-        360
+        1360,
+        -40
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://api.hubapi.com/crm/v3/objects/contacts/gdpr-delete",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ objectId: $json.payload.email, idProperty: 'email' }) }}",
+        "jsonBody": "={{ JSON.stringify({ inputs: [{ idProperty: 'email', id: $('Verify signature').first().json.payload.email, properties: {\n  email: $('Verify signature').first().json.payload.email,\n  firstname: $('Verify signature').first().json.payload.firstName || '',\n  company: $('Verify signature').first().json.payload.organisation ? $('Verify signature').first().json.payload.organisation.name : '',\n  alr_org_kind: $('Verify signature').first().json.payload.organisation ? $('Verify signature').first().json.payload.organisation.kind : '',\n  alr_score: $('Verify signature').first().json.payload.score.points,\n  alr_score_band: $('Verify signature').first().json.payload.score.band,\n  route: $('Verify signature').first().json.payload.score.route || '',\n  alr_segments: ($('Verify signature').first().json.payload.score.segments || []).join(';'),\n  alr_contact_consent: String($('Verify signature').first().json.payload.consents.contact)\n} }] }) }}",
         "options": {
           "timeout": 20000
         }
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "",
-          "name": "HubSpot private app token (Bearer)"
+          "id": "alrHubspot000001",
+          "name": "HubSpot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "contact-saved",
+      "name": "Contact saved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        40
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200
         }
       }
     },
@@ -262,32 +258,125 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1040,
-        360
+        700,
+        300
       ],
       "parameters": {
         "method": "DELETE",
-        "url": "={{ 'https://api.brevo.com/v3/contacts/' + encodeURIComponent($('Route by topic').first().json.payload.email) + '?identifierType=email_id' }}",
+        "url": "={{ 'https://api.brevo.com/v3/contacts/' + encodeURIComponent($('Verify signature').first().json.payload.email) + '?identifierType=email_id' }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
-          "timeout": 20000
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
         }
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "",
-          "name": "Brevo API key (api-key header)"
+          "id": "alrBrevo00000001",
+          "name": "Brevo"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "hubspot-delete-contact",
+      "name": "HubSpot delete contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/gdpr-delete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ objectId: $('Verify signature').first().json.payload.email, idProperty: 'email' }) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "alrHubspot000001",
+          "name": "HubSpot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "check-both-deletes",
+      "name": "Check both deletes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Gone (2xx) or never there (404) both count as deleted. Anything else is retried by the app.\nconst failed = ['Brevo delete contact', 'HubSpot delete contact']\n  .map(name => [name, $(name).first().json.statusCode])\n  .filter(([, status]) => !(status >= 200 && status < 300) && status !== 404);\nif (failed.length) throw new Error('Delete failed: ' + failed.map(f => f.join(' ')).join(', '));\nreturn [{ json: { ok: true } }];"
+      }
+    },
+    {
+      "id": "contact-deleted",
+      "name": "Contact deleted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200
         }
       }
     },
     {
-      "id": "institute-with-a-website-",
+      "id": "enrichment-accepted",
+      "name": "Enrichment accepted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        560
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "institute-with-a-website",
       "name": "Institute with a website?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        780,
+        920,
         560
       ],
       "parameters": {
@@ -299,7 +388,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ $json.payload.kind }}",
+              "leftValue": "={{ $('Verify signature').first().json.payload.kind }}",
               "rightValue": "INSTITUTE",
               "operator": {
                 "type": "string",
@@ -307,7 +396,7 @@
               }
             },
             {
-              "leftValue": "={{ $json.payload.website }}",
+              "leftValue": "={{ $('Verify signature').first().json.payload.website }}",
               "rightValue": "",
               "operator": {
                 "type": "string",
@@ -325,8 +414,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1040,
-        500
+        1140,
+        480
       ],
       "parameters": {
         "method": "POST",
@@ -335,17 +424,20 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ url: 'https://' + $json.payload.website, formats: ['markdown'], onlyMainContent: true }) }}",
+        "jsonBody": "={{ JSON.stringify({ url: 'https://' + $('Verify signature').first().json.payload.website.replace(/^https?:\\/\\//i, ''), formats: ['markdown'], onlyMainContent: true }) }}",
         "options": {
           "timeout": 20000
         }
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "",
-          "name": "Firecrawl API key (Bearer)"
+          "id": "alrFirecrawl0001",
+          "name": "Firecrawl"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500
     },
     {
       "id": "claude-haiku-extract",
@@ -353,8 +445,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1300,
-        500
+        1360,
+        480
       ],
       "parameters": {
         "method": "POST",
@@ -379,10 +471,13 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "",
-          "name": "Anthropic API key (x-api-key header)"
+          "id": "alrAnthropic0001",
+          "name": "Anthropic"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500
     },
     {
       "id": "shape-institute-result",
@@ -390,20 +485,20 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1560,
-        500
+        1580,
+        480
       ],
       "parameters": {
-        "jsCode": "// Claude returns the extraction as JSON text in the first content block.\nconst res = $input.first().json;\nif (res.stop_reason !== 'end_turn') return [{ json: { enrichment: { extraction_failed: true } } }];\nconst block = (res.content || []).find(b => b.type === 'text');\nif (!block) return [{ json: { enrichment: { extraction_failed: true } } }];\nlet data;\ntry { data = JSON.parse(block.text); } catch (e) { return [{ json: { enrichment: { extraction_failed: true } } }]; }\nreturn [{ json: { enrichment: { ...data, source: 'website_ai' } } }];"
+        "jsCode": "// Claude returns the extraction as JSON text in a content block.\nconst res = $input.first().json;\nconst failed = [{ json: { enrichment: { extraction_failed: true } } }];\nif (res.stop_reason !== 'end_turn') return failed;\nconst block = (res.content || []).find(b => b.type === 'text');\nif (!block) return failed;\nlet data;\ntry { data = JSON.parse(block.text); } catch (e) { return failed; }\n// The app accepts short, flat values only.\nconst programmes = (data.programmes || []).slice(0, 8).map(p => String(p).slice(0, 80));\nreturn [{ json: { enrichment: { ...data, programmes, city: String(data.city || '').slice(0, 80), source: 'website_ai' } } }];"
       }
     },
     {
-      "id": "company-with-a-website-",
+      "id": "company-with-a-website",
       "name": "Company with a website?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1040,
+        1140,
         680
       ],
       "parameters": {
@@ -415,7 +510,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ $json.payload.kind }}",
+              "leftValue": "={{ $('Verify signature').first().json.payload.kind }}",
               "rightValue": "COMPANY",
               "operator": {
                 "type": "string",
@@ -423,7 +518,7 @@
               }
             },
             {
-              "leftValue": "={{ $json.payload.website }}",
+              "leftValue": "={{ $('Verify signature').first().json.payload.website }}",
               "rightValue": "",
               "operator": {
                 "type": "string",
@@ -441,7 +536,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1300,
+        1360,
         680
       ],
       "parameters": {
@@ -454,7 +549,7 @@
           "parameters": [
             {
               "name": "website",
-              "value": "={{ $json.payload.website }}"
+              "value": "={{ $('Verify signature').first().json.payload.website }}"
             }
           ]
         },
@@ -464,10 +559,13 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "",
-          "name": "People Data Labs API key (X-Api-Key)"
+          "id": "alrPdl0000000001",
+          "name": "People Data Labs"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500
     },
     {
       "id": "shape-company-result",
@@ -475,7 +573,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1560,
+        1580,
         680
       ],
       "parameters": {
@@ -488,11 +586,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1820,
-        600
+        1800,
+        580
       ],
       "parameters": {
-        "jsCode": "// Sign the enrichment result and send it back to the app.\nconst crypto = require('crypto');\nconst org = $('Route by topic').first().json.payload;\nconst r = $input.first().json;\nconst body = JSON.stringify({ organisationId: org.organisationId, ...(r.website ? { website: r.website } : {}), enrichment: r.enrichment });\nconst ts = Math.floor(Date.now() / 1000);\nconst sig = crypto.createHmac('sha256', $env.ALR_WEBHOOK_SECRET).update(ts + '.' + body).digest('hex');\nreturn [{ json: { body, ts: String(ts), sig } }];"
+        "jsCode": "// Sign the result and send it back to the app.\nconst crypto = require('crypto');\nconst r = $input.first().json;\nconst body = JSON.stringify({ organisationId: $('Verify signature').first().json.payload.organisationId, ...(r.website ? { website: r.website } : {}), enrichment: r.enrichment });\nconst ts = Math.floor(Date.now() / 1000);\nconst sig = crypto.createHmac('sha256', $env.ALR_WEBHOOK_SECRET).update(ts + '.' + body).digest('hex');\nreturn [{ json: { body, ts: String(ts), sig } }];"
       }
     },
     {
@@ -501,12 +599,12 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2080,
-        600
+        2020,
+        580
       ],
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.ALR_APP_URL + \"/api/integrations/n8n/enrichment\" }}",
+        "url": "={{ $env.ALR_APP_URL + '/api/integrations/n8n/enrichment' }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -517,20 +615,20 @@
             {
               "name": "x-alr-signature",
               "value": "={{ $json.sig }}"
-            },
-            {
-              "name": "content-type",
-              "value": "application/json"
             }
           ]
         },
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ $json.body }}",
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
         "options": {
           "timeout": 20000
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     }
   ],
   "connections": {
@@ -560,44 +658,28 @@
       "main": [
         [
           {
-            "node": "To HubSpot?",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "To Brevo?",
+            "node": "For Brevo?",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "HubSpot GDPR delete",
+            "node": "Brevo delete contact",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Institute with a website?",
+            "node": "Enrichment accepted",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "To HubSpot?": {
-      "main": [
-        [
-          {
-            "node": "HubSpot upsert contact",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "To Brevo?": {
+    "For Brevo?": {
       "main": [
         [
           {
@@ -605,14 +687,94 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "For HubSpot?",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
-    "HubSpot GDPR delete": {
+    "Brevo upsert contact": {
       "main": [
         [
           {
-            "node": "Brevo delete contact",
+            "node": "For HubSpot?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "For HubSpot?": {
+      "main": [
+        [
+          {
+            "node": "HubSpot upsert contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contact saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot upsert contact": {
+      "main": [
+        [
+          {
+            "node": "Contact saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brevo delete contact": {
+      "main": [
+        [
+          {
+            "node": "HubSpot delete contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot delete contact": {
+      "main": [
+        [
+          {
+            "node": "Check both deletes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check both deletes": {
+      "main": [
+        [
+          {
+            "node": "Contact deleted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrichment accepted": {
+      "main": [
+        [
+          {
+            "node": "Institute with a website?",
             "type": "main",
             "index": 0
           }

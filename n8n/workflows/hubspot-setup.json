@@ -1,0 +1,119 @@
+{
+  "id": "alrHubspotSetup1",
+  "name": "HubSpot setup (run once)",
+  "nodes": [
+    {
+      "id": "start",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "fields-to-create",
+      "name": "Fields to create",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{\"name\":\"route\",\"label\":\"Route\",\"type\":\"enumeration\",\"fieldType\":\"select\",\"groupName\":\"contactinformation\",\"options\":[{\"value\":\"institute_partnership\",\"label\":\"Institute partnership\",\"displayOrder\":0,\"hidden\":false},{\"value\":\"content_collab\",\"label\":\"Content collab\",\"displayOrder\":1,\"hidden\":false},{\"value\":\"power_learner\",\"label\":\"Power learner\",\"displayOrder\":2,\"hidden\":false},{\"value\":\"recruiter_referral\",\"label\":\"Recruiter referral\",\"displayOrder\":3,\"hidden\":false}]},{\"name\":\"alr_score\",\"label\":\"Simulator score\",\"type\":\"number\",\"fieldType\":\"number\",\"groupName\":\"contactinformation\"},{\"name\":\"alr_score_band\",\"label\":\"Simulator score band\",\"type\":\"string\",\"fieldType\":\"text\",\"groupName\":\"contactinformation\"},{\"name\":\"alr_segments\",\"label\":\"Simulator segments\",\"type\":\"string\",\"fieldType\":\"text\",\"groupName\":\"contactinformation\"},{\"name\":\"alr_org_kind\",\"label\":\"Organisation type\",\"type\":\"string\",\"fieldType\":\"text\",\"groupName\":\"contactinformation\"},{\"name\":\"alr_contact_consent\",\"label\":\"Agreed to be contacted\",\"type\":\"bool\",\"fieldType\":\"booleancheckbox\",\"groupName\":\"contactinformation\",\"options\":[{\"value\":\"true\",\"label\":\"Yes\",\"displayOrder\":0,\"hidden\":false},{\"value\":\"false\",\"label\":\"No\",\"displayOrder\":1,\"hidden\":false}]}].map(json => ({ json }));"
+      }
+    },
+    {
+      "id": "create-contact-field",
+      "name": "Create contact field",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/properties/contacts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "alrHubspot000001",
+          "name": "HubSpot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "check-result",
+      "name": "Check result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// 201 = created, 409 = already there.\nconst bad = $input.all().filter(i => ![200, 201, 409].includes(i.json.statusCode));\nif (bad.length) throw new Error('HubSpot refused ' + bad.length + ' field(s): ' + JSON.stringify(bad[0].json.body).slice(0, 300));\nreturn [{ json: { ok: true, fields: $input.all().length } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Fields to create",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fields to create": {
+      "main": [
+        [
+          {
+            "node": "Create contact field",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create contact field": {
+      "main": [
+        [
+          {
+            "node": "Check result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
