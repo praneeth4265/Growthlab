@@ -25,7 +25,7 @@ Read this first when you pick the project up in a new session or a different Cla
 |---|---|
 | 1 | Engine integrity: seeded randomness, reversible events, learning-phase state machine, server-side validation, replay. Break-even engine for Indian D2C (GST, COD, RTO). |
 | 2 | India D2C layer, 12 briefs, 10 diagnosis cases with a deterministic rubric, 7-day no-signup demo, `/break-even` planner, methodology page, share cards, skill map, personal bests. |
-| 3 | 18+ accounts (only `isAdult` is stored), Google sign-in (off until keys exist), consent banner, privacy notice, account deletion, 15-event first-party log, Conversions API, rate limits, Turnstile (off until keys exist), batches, practice streak, case of the week. |
+| 3 | 18+ accounts (only `isAdult` is stored), Google sign-in (off until keys exist), cookie choices (opened from "Cookie settings"; the arrival pop-up was removed on 24 December, extras stay off by default), privacy notice, account deletion, 15-event first-party log, Conversions API, rate limits, Turnstile (off until keys exist), batches, practice streak, case of the week. |
 | 4 | Outbox to n8n, consent-based contact sync, lead scoring, organisation matching and enrichment, AI run explanation with a fact-check gate, `/admin/metrics`. |
 
 Details: `docs/ARCHITECTURE.md` (one status section per week), `docs/ECONOMICS.md` (hand-worked numbers), `docs/BUILD-PLAN.md` (scope, retention design, wind-down), `docs/ENV-KEYS.md` (every setting), `CLAUDE.md` (project rules).
