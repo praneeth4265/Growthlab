@@ -34,6 +34,31 @@ export function points(p: Practice): number {
   return total + p.dailyScores.reduce((s, n) => s + n * POINTS.DAILY_CORRECT, 0);
 }
 
+export interface RunReward {
+  /** What this run added, over what everything else already earned. */
+  points: number;
+  total: number;
+  rank: ReturnType<typeof rankFor>;
+  /** Where the rank bar stood before this run; 0 when the run opened a new rank. */
+  shareBefore: number;
+  rankUp: boolean;
+  badges: Array<{ id: string; name: string }>;
+}
+
+/** What one run earned: the practice on record with it, against the same record without it. */
+export function runReward(p: Practice, index: number): RunReward {
+  const without: Practice = { ...p, runs: p.runs.filter((_, i) => i !== index) };
+  const [total, before] = [points(p), points(without)];
+  const [rank, old] = [rankFor(total), rankFor(before)];
+  const had = new Set(badges(without).filter(b => b.earned).map(b => b.id));
+  return {
+    points: total - before, total, rank,
+    rankUp: rank.index > old.index,
+    shareBefore: rank.index > old.index ? 0 : old.share,
+    badges: badges(p).filter(b => b.earned && !had.has(b.id)).map(b => ({ id: b.id, name: b.name })),
+  };
+}
+
 export const RANKS = [
   { name: 'Intern', from: 0 },
   { name: 'Junior buyer', from: 150 },

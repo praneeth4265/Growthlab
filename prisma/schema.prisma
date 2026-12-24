@@ -197,6 +197,8 @@ model Decision {
   dayNumber       Int
   type            String
   payload         String
+  /// The player's guess for the day this runs: MADE or LOST. Null when it was not asked.
+  guess           String?
   idempotencyKey  String   @unique
   createdAt       DateTime @default(now())
 

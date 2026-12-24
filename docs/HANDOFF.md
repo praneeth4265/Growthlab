@@ -7,7 +7,7 @@ Read this first when you pick the project up in a new session or a different Cla
 - **Product:** a free, 18+, Meta-style paid-ads simulator on Indian D2C economics. Learners run 14-day campaigns and are scored on delivered profit after cash-on-delivery returns, not on ROAS. It is a solo portfolio project. The site stays up for good; only the automations and ads run for one launch month.
 - **Live:** https://growthlab-phi.vercel.app (Vercel project `growthlab`), deployed from `main`.
 - **Repo:** https://github.com/praneeth4265/Growthlab (public). Work happens on `asli-roas-lab`; `main` is moved forward to it.
-- **State:** all four build weeks are done and live. 329 tests pass. There is one admin account (the owner).
+- **State:** all four build weeks are done and live. 336 tests pass. There is one admin account (the owner).
 - **Paused:** n8n on Railway, HubSpot and Brevo. Resume after 10 January 2027, from "Resume the automations" below.
 - **Now:** UI redesign on the `ui-redesign` branch. See below.
 
@@ -62,6 +62,17 @@ The owner asked to drop the old dark UI completely and rebuild it: 3D, physical,
 - **Astryx:** used for the confirm dialogs and segmented controls. Its stylesheet sets `--color-text-primary`, `--color-success` and others on `:root`; the last `:root` block in `ui.css` points them back at our colours, so keep it.
 - **Tools installed:** skills `hallmark`, `unslop`, `hairline-adopt`, `hairline-create` in `~/.claude/skills`; packages `three`, `@react-three/fiber`, `@react-three/drei`, `@lucasmarkes/hairline`, `@astryxdesign/core`. 21st.dev needs the owner to add its plugin.
 - Check pages with `node ~/.claude/skills/hallmark/scripts/sloplint.mjs <files>`.
+
+### Livelier runs (24 December, committed, not live)
+
+- **Guess first.** Before each day the player says whether it will make or lose money (`run/guess-step.tsx`). This replaced the "are you sure" box. The guess is saved in `Decision.guess`; the one stored with day n is about day n + 1 (`domain/retention/calls.ts`). It earns no points and does not touch the score. Not asked in custom campaigns or on a paused day.
+- **Parcels.** A new day lands as kraft boxes, the returned ones turn vermilion, then the money counts (`parcels.tsx`, `count-up.tsx`). At most 20 boxes; busy days say how many orders one box stands for.
+- **Rewards at the top of the report** (`reward-strip.tsx`, `runReward` in `rewards.ts`): what this run added, a new rank, new badges. It plays once per run and browser. Flying parcels only for a new rank or badge.
+- **Race your last run.** A replay shows the last finished run with the same seed as a dashed outline, and how far ahead or behind you are.
+- **Calm rules, keep them:** one thing moves at a time, only after the player acts, never blocking the next click; charts do not animate when the metric changes; reduced motion shows the result at once. No sounds, lives, random prizes or daily confetti.
+- `--ease` was only defined on the home page, so small transitions in the app never ran. It is now in `ui.css`.
+- **Before going live:** `Decision` has a new column, `guess`. Run `npm run db:push:turso` (preview, then `-- --apply`) before pushing to `main`, or runs will fail.
+- **Ideas not built yet:** case answers one at a time; the flame and points ticking in the top bar.
 
 ### Mental models behind the habit loop
 

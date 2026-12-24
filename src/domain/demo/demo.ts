@@ -3,6 +3,7 @@
 // to 7 days. No account, no server: state lives in the page (and optionally
 // the browser's local storage). Pure functions only.
 
+import type { Guess } from '../retention/calls';
 import { buildBrief, DEMO_BRIEF_SLUG } from '../briefs/catalogue';
 import { simulateDay, createDayZeroSnapshot } from '../simulation/engine';
 import { validateDecision } from '../simulation/decisions';
@@ -43,7 +44,7 @@ export const DEMO_CHOICES: Array<{ id: string; label: string; hint: string; deci
 export interface DemoState {
   seed: string;
   snapshots: DaySnapshot[];
-  history: Array<{ dayNumber: number; type: DecisionType; payload: DecisionPayload }>;
+  history: Array<{ dayNumber: number; type: DecisionType; payload: DecisionPayload; guess?: Guess }>;
   carried: ActiveEvent[];
   spent: number;
   /** Rule effects of the latest day, for feedback. */
@@ -78,14 +79,14 @@ export function choiceUnavailableReason(state: DemoState, decision: DecisionInpu
 }
 
 /** Apply a decision at the end of the current day and simulate the next one. */
-export function advanceDemo(state: DemoState, decision: DecisionInput): DemoState {
+export function advanceDemo(state: DemoState, decision: DecisionInput, guess?: Guess): DemoState {
   if (isDemoFinished(state)) return state;
   const reason = choiceUnavailableReason(state, decision);
   if (reason) throw new Error(reason);
 
   const config = demoConfig();
   const day = state.snapshots.length;
-  const history = [...state.history, { dayNumber: day, type: decision.type, payload: decision.payload }];
+  const history = [...state.history, { dayNumber: day, type: decision.type, payload: decision.payload, guess }];
   const out = simulateDay({
     config,
     priorSnapshot: state.snapshots[day - 1],

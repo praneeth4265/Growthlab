@@ -11,6 +11,9 @@
 .run [data-loss='true']:not(button) { color: var(--color-vermilion); }
 .run-top [data-loss='true']:not(button) { color: var(--color-vermilion-deep); }
 .ui .run-metric { margin-top: 2.25rem; }
+.run-top[data-arriving='true'] :is(.run-metric, .run-race) { animation: settle 200ms var(--ease) calc(var(--wait, 0ms) + 300ms) backwards; }
+/* The colour turns with the count, not before it */
+.run-money strong { transition: color 200ms linear calc(var(--wait, 0ms) + 250ms); }
 .run-metric b { font-weight: 700; }
 
 /* The days: solid blocks with a lit top edge, standing on a line */
@@ -25,7 +28,6 @@
 .track-plot button[aria-pressed='true'] b { background: var(--color-ink); color: var(--color-paper); }
 .track-plot button:hover:not([aria-pressed='true']) b { background: var(--color-haldi-light); }
 .track-plot i { position: absolute; left: 0; right: 0; min-height: 3px; background: var(--color-ink); border-radius: 1px; transform-origin: bottom;
-  animation: rise 480ms linear(0, 0.62 12%, 1.12 28%, 1.03 40%, 0.98 55%, 1) backwards;
   transition: transform 420ms linear(0, 0.62 12%, 1.16 28%, 1.05 40%, 0.96 55%, 1.01 72%, 1); }
 .track-plot i::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--lift); background: var(--lit, var(--color-bottle-lit)); transform: skewX(-45deg); transform-origin: bottom left; }
 .track-plot i::after { content: ''; position: absolute; left: 100%; top: 0; bottom: 0; width: var(--lift); background: var(--side, var(--color-ink-soft)); transform: skewY(-45deg); transform-origin: left bottom; }
@@ -35,10 +37,50 @@
 .track-plot em { position: absolute; left: 50%; transform: translateX(-50%); padding: calc(var(--lift) + 0.3rem) 0; font-style: normal; font-weight: 700; font-size: 1.1875rem; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 3; }
 .track-plot em[data-edge='start'] { left: 0; transform: none; }
 .track-plot em[data-edge='end'] { left: auto; right: 0; transform: none; }
-/* The newest day drops onto the line */
-.track-plot button[data-new='true'] i { animation: land 760ms linear(0, 0.18 14%, 0.5 24%, 1 36%, 0.9 45%, 0.875 50%, 0.9 55%, 1 65%, 0.975 72%, 1 80%, 0.995 88%, 1) backwards; }
-@keyframes rise { from { transform: scaleY(0); } }
-@keyframes land { from { translate: 0 -18rem; } }
+/* The newest day drops onto the line, once the parcels have been counted */
+.track-plot button[data-new='true'] i { animation: land 520ms linear(0, 0.3 18%, 1 42%, 0.95 54%, 1 68%, 0.99 82%, 1) var(--wait, 0ms) backwards; }
+.track-plot button[data-new='true'] em { animation: settle 200ms var(--ease) calc(var(--wait, 0ms) + 300ms) backwards; }
+@keyframes land { from { opacity: 0; translate: 0 -5rem; } 30% { opacity: 1; } }
+@keyframes settle { from { opacity: 0; } }
+/* The last run, behind this one */
+.track-plot s { position: absolute; left: 0; right: 0; min-height: 3px; border: 2px dashed color-mix(in oklab, var(--color-ink) 62%, transparent); border-radius: 2px; z-index: 2; pointer-events: none; }
+.track-plot s[data-inside='true'] { border-color: var(--color-haldi-light); }
+.ui .track-key { display: flex; align-items: center; gap: 0.6rem; margin-top: -0.25rem; padding-bottom: 0.75rem; font-size: 1rem; }
+.track-key s { flex: none; width: 1.25rem; height: 0.875rem; border: 2px dashed color-mix(in oklab, var(--color-ink) 62%, transparent); border-radius: 2px; }
+
+/* The day's orders. Kraft is on its way to someone; vermilion came back. */
+.parcels { --parcel: oklch(0.58 0.085 58); margin-top: 1.5rem; }
+.parcels > div { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 2.25rem)); gap: clamp(4px, 0.6vw, 8px); padding-top: 0.75rem; }
+.parcels i { position: relative; aspect-ratio: 1; border-radius: 2px; background: var(--parcel); }
+.parcels i::before { content: ''; position: absolute; inset: 0 0 auto; height: 24%; border-radius: 2px 2px 0 0; background: oklch(0.7 0.085 62); }
+.parcels i::after { content: ''; position: absolute; inset: 0 38%; background: oklch(0.86 0.05 75); }
+.parcels i[data-back='true'] { background: var(--color-vermilion-deep); translate: 0 -0.6rem; rotate: -7deg; }
+.parcels i[data-back='true']::before { background: var(--color-vermilion); }
+.parcels i[data-back='true']::after { background: var(--color-vermilion-lit); }
+.parcels[data-arriving='true'] i { animation: parcel-in 240ms var(--ease) calc(350ms + var(--i) * 28ms) backwards; }
+.parcels[data-arriving='true'] i[data-back='true'] { animation: parcel-in 240ms var(--ease) calc(350ms + var(--i) * 28ms) backwards, parcel-back 260ms var(--ease) calc(650ms + var(--n) * 28ms) backwards; }
+.parcels[data-arriving='true'] i[data-back='true']::before, .parcels[data-arriving='true'] i[data-back='true']::after { animation: parcel-dye 200ms linear calc(650ms + var(--n) * 28ms) backwards; }
+@keyframes parcel-in { from { opacity: 0; transform: translateY(-1.5rem); } }
+@keyframes parcel-back { from { background: var(--parcel); translate: 0 0; rotate: 0deg; } }
+@keyframes parcel-dye { from { background: color-mix(in oklab, var(--color-kraft), var(--color-paper) 30%); } }
+.ui .parcels p { margin-top: 0.75rem; font-variant-numeric: tabular-nums; }
+.parcels small { font-size: 0.9375rem; }
+.parcels[data-arriving='true'] p { animation: settle 200ms var(--ease) calc(650ms + var(--n) * 28ms) backwards; }
+.ui .run-call { margin-top: 0.35rem; font-variant-numeric: tabular-nums; }
+.run-call[data-arriving='true'] { animation: settle 240ms var(--ease) calc(var(--wait, 0ms) + 500ms) backwards; }
+.ui .run-race { margin-top: 0.75rem; font-size: 1.1875rem; font-variant-numeric: tabular-nums; }
+.run-money [data-count], .run-money .sr-only { margin: 0; font-size: inherit; }
+.run-money [data-count] { display: inline; }
+.ui .run-head h1:focus { outline: none; }
+
+/* The guess opens where the button was */
+.guess { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 2px solid var(--color-ink); display: grid; gap: 0.5rem; outline: none; animation: guess-in 200ms var(--ease); }
+@keyframes guess-in { from { opacity: 0; transform: translateY(0.5rem); } }
+.ui .guess h3 { font-size: 1.5rem; }
+.guess > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
+.guess .btn { padding-inline: 0.75rem; }
+.guess-back { justify-self: center; min-height: 2.75rem; padding: 0 1rem; font-weight: 550; text-decoration: underline; text-underline-offset: 0.25em; }
+
 .track { overflow: visible; }
 
 .run-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(20rem, 1fr); grid-template-areas: 'day desk' 'numbers desk' 'log log' 'note note'; grid-template-rows: auto 1fr; gap: clamp(2.5rem, 5vw, 4rem) clamp(2rem, 5vw, 5rem); padding: clamp(2rem, 4vw, 3.5rem) var(--gutter) 4rem; }

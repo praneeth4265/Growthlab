@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
-import { Art } from '@/components/art/art';
 import { AiExplanation } from '@/components/campaign/ai-explanation';
 import { ReplayButton } from '@/components/campaign/replay-button';
 import { ShareButton } from '@/components/campaign/share-button';
 import { DayTrack } from '@/components/run/day-track';
 import { ACTIONS } from '@/components/run/decisions';
-import { METRICS, PROFIT, inr, toRunDay } from '@/components/run/metrics';
+import { METRICS, PROFIT, inr, toRunDay, type RunDay } from '@/components/run/metrics';
+import { RewardStrip } from '@/components/run/reward-strip';
 import { ScoreBars } from '@/components/run/score-bars';
+import type { RunReward } from '@/domain/retention/rewards';
 import type { RunDebrief } from '@/domain/simulation/debrief';
 import type { DaySnapshot, DecisionReview, HiddenFactorReveal, MaterialEffect, ScoreBreakdown } from '@/domain/simulation/types';
 import '@/components/run/run.css';
@@ -23,9 +24,12 @@ interface Report {
   debrief: { materialEffects: MaterialEffect[]; decisionReviews: DecisionReview[]; hiddenFactors: HiddenFactorReveal[]; recommendations: string[] };
   runDebrief: RunDebrief | null;
   snapshots: DaySnapshot[];
+  calls: { right: number; of: number };
+  /** The run this one replays. */
+  lastRun: RunDay[] | null;
+  /** Null for custom campaigns, which earn nothing. */
+  reward: RunReward | null;
 }
-
-interface Earned { points: number; streak: { days: number }; rank: { name: string; next: string | null; toNext: number; share: number }; badges: Array<{ id: string; name: string; earned: boolean }> }
 
 const VERDICT: Record<string, string> = { HELPFUL: 'Helped', HARMFUL: 'Hurt', PREMATURE: 'Too early', NEUTRAL: 'No real change' };
 const actionName = (type: string) => ACTIONS.find(a => a.type === type)?.title ?? type.replace(/_/g, ' ').toLowerCase();
@@ -38,7 +42,6 @@ export default function ReportPage({ params }: { params: Promise<{ campaignId: s
   const [error, setError] = useState('');
   const [metricKey, setMetricKey] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
-  const [earned, setEarned] = useState<Earned | null>(null);
 
   useEffect(() => {
     fetch(`/api/campaigns/${campaignId}/report`)
@@ -49,18 +52,18 @@ export default function ReportPage({ params }: { params: Promise<{ campaignId: s
         setReport(data);
       })
       .catch(e => setError((e as Error).message));
-    fetch('/api/progress').then(r => (r.ok ? r.json() : null)).then(p => p && setEarned(p)).catch(() => undefined);
   }, [campaignId, router]);
 
   if (!report) return <p className="run-wait" role={error ? 'alert' : 'status'}>{error || 'Opening your report…'}</p>;
 
-  const { scoreBreakdown: score, debrief, runDebrief } = report;
+  const { scoreBreakdown: score, debrief, runDebrief, lastRun, reward } = report;
   const days = report.snapshots.map(toRunDay);
   const t = runDebrief?.totals ?? null;
   const metrics = t ? [PROFIT, ...METRICS] : METRICS;
   const metric = metrics.find(m => m.key === metricKey) ?? metrics[0];
   const day = days.find(d => d.dayNumber === selected) ?? days[days.length - 1];
   const value = metric.get(day);
+  const better = t && lastRun ? Math.round(t.deliveredProfit - lastRun.reduce((n, d) => n + (d.store?.deliveredProfit ?? 0), 0)) : null;
   const review = debrief.decisionReviews.find(r => r.dayNumber === day.dayNumber);
 
   return (
@@ -77,6 +80,7 @@ export default function ReportPage({ params }: { params: Promise<{ campaignId: s
               {t.trueBreakEvenRoas === null ? 'No ROAS would have broken even.' : <>Breaking even took <b>{t.trueBreakEvenRoas.toFixed(2)}×</b>.</>}
             </p>
           )}
+          {better !== null && <p className="report-gap">{better === 0 ? 'Level with your last run.' : <><b>{inr(Math.abs(better))} {better > 0 ? 'better' : 'worse'}</b> than your last run.</>}</p>}
         </div>
         <div className="report-grade" role="img" aria-label={`Grade ${score.grade}, ${score.finalScore} out of 1000`}>
           <b>{score.grade}</b><span>{score.finalScore} of 1000</span>
@@ -89,6 +93,8 @@ export default function ReportPage({ params }: { params: Promise<{ campaignId: s
         </div>
       </div>
 
+      {reward && <RewardStrip runId={campaignId} reward={reward} won={(t?.deliveredProfit ?? 0) > 0} calls={report.calls} />}
+
       <div className="report-body">
         <section className="report-days" aria-labelledby="days-title">
           <div>
@@ -99,7 +105,7 @@ export default function ReportPage({ params }: { params: Promise<{ campaignId: s
               </select>
             </label>
           </div>
-          <DayTrack days={days} totalDays={days.length} metric={metric} selected={day.dayNumber} onSelect={setSelected}
+          <DayTrack days={days} totalDays={days.length} metric={metric} selected={day.dayNumber} onSelect={setSelected} last={lastRun}
             mark={metric.key === 'roas' && t?.trueBreakEvenRoas ? { value: t.trueBreakEvenRoas, label: `${t.trueBreakEvenRoas.toFixed(2)}× breaks even` } : null} />
           <p aria-live="polite">
             <b>Day {day.dayNumber}: {value === null ? 'none' : metric.show(value)}.</b>{' '}
@@ -169,17 +175,6 @@ export default function ReportPage({ params }: { params: Promise<{ campaignId: s
             </div>
           )}
         </section>
-        {earned && (
-          <section className="report-earned">
-            <Art name={t && t.deliveredProfit > 0 ? 'kabu-party' : 'kabu-hello'} sizes="16rem" />
-            <div>
-              <h2>{earned.points.toLocaleString('en-IN')} points</h2>
-              <div className="earned-bar" style={{ '--v': earned.rank.share } as React.CSSProperties} aria-hidden="true"><i /></div>
-              <p>{earned.rank.name}{earned.rank.next && <>, {earned.rank.toNext.toLocaleString('en-IN')} to {earned.rank.next.toLowerCase()}</>}. {earned.streak.days} {earned.streak.days === 1 ? 'day' : 'days'} in a row. {earned.badges.filter(b => b.earned).length} of {earned.badges.length} badges.</p>
-              <Link href="/dashboard" className="btn btn-ink">See the road ahead</Link>
-            </div>
-          </section>
-        )}
         <p className="run-note">Modelled. Seeded from public benchmarks. <Link href="/methodology">See the sources</Link></p>
       </div>
     </div>

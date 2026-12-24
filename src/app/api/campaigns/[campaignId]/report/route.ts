@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { errorResponse } from '@/server/http-errors';
 import { requireAuthUser, requireCampaignOwner } from '@/server/permissions';
 import { getCampaignReport } from '@/server/campaign-service';
+import { getRunReward } from '@/server/progress-service';
 
 export async function GET(
   request: Request,
@@ -20,7 +21,7 @@ export async function GET(
       );
     }
 
-    return NextResponse.json(report);
+    return NextResponse.json({ ...report, reward: await getRunReward(user.id, campaignId) });
   } catch (error) {
     return errorResponse(error, 'Error in campaign report');
   }

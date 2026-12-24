@@ -11,6 +11,7 @@ import { ALLOWED_FROM, STATUS_AFTER, canTransition, canReplay } from '../domain/
 import { INDUSTRY_PRESETS, ALL_DECISION_TYPES, CORE_DECISION_TYPES } from '../domain/simulation/constants';
 import { generateSimulationSeed } from '../lib/utils';
 import { toCampaignSummary, toPublicConfig, type CampaignSummary } from './campaign-dto';
+import { countCalls, type Guess } from '../domain/retention/calls';
 import { recordServerEvent } from './tracking';
 import { scoreBand } from '../lib/tracking/events';
 import type {
@@ -298,6 +299,7 @@ export async function advanceCampaign(
   expectedCurrentDay: number,
   decisionInput: DecisionInput,
   idempotencyKey: string,
+  guess?: Guess,
 ): Promise<CampaignSummary> {
   // Idempotent replay: the same key returns the current state of the same campaign.
   const existingDecision = await prisma.decision.findUnique({ where: { idempotencyKey } });
@@ -404,6 +406,7 @@ export async function advanceCampaign(
           dayNumber: campaign.currentDay,
           type: decisionInput.type,
           payload: JSON.stringify(decisionInput.payload),
+          guess,
           idempotencyKey,
         },
       });
@@ -489,6 +492,44 @@ export const abandonCampaign = (campaignId: string) => transition(campaignId, 'A
 
 // ─── Read models ─────────────────────────────────────────────────────────────
 
+/** A day as the learner may see it. */
+function toVisibleDay(d: CampaignDay) {
+  return {
+    dayNumber: d.dayNumber,
+    spend: d.spend,
+    impressions: d.impressions,
+    reach: d.reach,
+    clicks: d.clicks,
+    purchases: d.purchases,
+    revenue: d.revenue,
+    cpm: d.cpm,
+    ctrPercent: d.ctrPercent,
+    cpc: d.cpc,
+    conversionRatePercent: d.conversionRatePercent,
+    cpa: d.cpa,
+    roas: d.roas,
+    frequency: d.frequency,
+    // Visible in real ad managers, so not hidden: the learning status for that day.
+    learningPhase: (JSON.parse(d.hiddenState) as HiddenState).learning?.phase ?? null,
+    // What the brand's store and couriers report: true orders, COD/prepaid, returns, delivered contribution.
+    store: d.d2c ? (JSON.parse(d.d2c) as D2cDayResult) : null,
+  };
+}
+
+/**
+ * The run this one replays, day by day, or null for a first try. A replay keeps
+ * the seed, so both had the same luck and only the choices differ. The player
+ * has already seen these days, so showing them gives nothing away.
+ */
+async function getLastRun(campaign: { id: string; userId: string; simulationSeed: string; createdAt: Date }) {
+  const last = await prisma.campaign.findFirst({
+    where: { userId: campaign.userId, simulationSeed: campaign.simulationSeed, status: 'COMPLETED', id: { not: campaign.id }, createdAt: { lt: campaign.createdAt } },
+    orderBy: { createdAt: 'desc' },
+    include: { days: { orderBy: { dayNumber: 'asc' } } },
+  });
+  return last && last.days.map(toVisibleDay);
+}
+
 /**
  * Campaign state for the command centre. Contains only what the learner may
  * see while playing: no hidden state, base metrics or upcoming events.
@@ -510,26 +551,10 @@ export async function getCampaignState(campaignId: string) {
 
   return {
     campaign: toCampaignSummary(campaign),
+    lastRun: await getLastRun(campaign),
     config: toPublicConfig(parseConfig(campaign)),
     days: campaign.days.map(d => ({
-      dayNumber: d.dayNumber,
-      spend: d.spend,
-      impressions: d.impressions,
-      reach: d.reach,
-      clicks: d.clicks,
-      purchases: d.purchases,
-      revenue: d.revenue,
-      cpm: d.cpm,
-      ctrPercent: d.ctrPercent,
-      cpc: d.cpc,
-      conversionRatePercent: d.conversionRatePercent,
-      cpa: d.cpa,
-      roas: d.roas,
-      frequency: d.frequency,
-      // Visible in real ad managers, so not hidden: the learning status for that day.
-      learningPhase: (JSON.parse(d.hiddenState) as HiddenState).learning?.phase ?? null,
-      // What the brand's store and couriers report: true orders, COD/prepaid, returns, delivered contribution.
-      store: d.d2c ? (JSON.parse(d.d2c) as D2cDayResult) : null,
+      ...toVisibleDay(d),
       ruleEffects: d.ruleEffects.map(e => ({
         code: e.code,
         category: e.category,
@@ -540,6 +565,7 @@ export async function getCampaignState(campaignId: string) {
       dayNumber: d.dayNumber,
       type: d.type,
       payload: JSON.parse(d.payload) as DecisionPayload,
+      guess: d.guess,
       createdAt: d.createdAt,
     })),
     events: campaign.events.map(e => ({
@@ -615,6 +641,8 @@ export async function getCampaignReport(campaignId: string) {
     debrief,
     runDebrief,
     snapshots: daySnapshots,
+    calls: countCalls(daySnapshots.map(d => ({ dayNumber: d.dayNumber, profit: d.d2c?.deliveredProfit ?? null })), campaign.decisions),
+    lastRun: await getLastRun(campaign),
   };
 }
 

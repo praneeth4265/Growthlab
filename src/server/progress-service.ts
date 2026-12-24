@@ -4,7 +4,7 @@ import { getCase } from '../domain/cases/catalogue';
 import { addDays, istDayKey, weekStart } from '../domain/retention/days';
 import { practiceStreak } from '../domain/retention/streak';
 import { caseOfTheWeek } from '../domain/retention/case-of-the-week';
-import { DAILY_GOAL, POINTS, badges, points, rankFor, type Practice, type PracticeRun } from '../domain/retention/rewards';
+import { DAILY_GOAL, POINTS, badges, points, rankFor, runReward, type Practice, type PracticeRun, type RunReward } from '../domain/retention/rewards';
 import { BRIEFS } from '../domain/briefs/catalogue';
 import { guestPlayed } from './guest-service';
 import type { CampaignConfigSnapshot, D2cDayResult } from '../domain/simulation/types';
@@ -13,6 +13,48 @@ export interface PersonalBest {
   bestProfit: number;
   runs: number;
   campaignId: string;
+}
+
+/** A started run as practice on record, or null for custom campaigns, which earn nothing. */
+function toPracticeRun(c: { status: string; currentDay: number; configSnapshot: string; days: Array<{ d2c: string | null }> }): PracticeRun | null {
+  const slug = (JSON.parse(c.configSnapshot) as CampaignConfigSnapshot).scenarioSlug;
+  const brief = BRIEFS.find(b => b.slug === slug);
+  const days = c.days.filter(d => d.d2c);
+  if (!slug || !brief || days.length === 0) return null;
+  const profit = days.reduce((sum, d) => sum + (JSON.parse(d.d2c!) as D2cDayResult).deliveredProfit, 0);
+  return { slug, days: c.currentDay, finished: c.status === 'COMPLETED', profit, brand: brief.category, situation: brief.situation };
+}
+
+/**
+ * What a finished run earned, for the top of its report. Only practice up to
+ * the moment it finished counts, so an old report never claims a later rank.
+ */
+export async function getRunReward(userId: string, campaignId: string): Promise<RunReward | null> {
+  const run = await prisma.campaign.findFirst({ where: { id: campaignId, userId, status: 'COMPLETED' }, select: { completedAt: true } });
+  if (!run?.completedAt) return null;
+  const by = { lte: run.completedAt };
+  const [campaigns, attempts, dailies] = await Promise.all([
+    prisma.campaign.findMany({
+      where: { userId, currentDay: { gt: 0 }, createdAt: by },
+      select: { id: true, status: true, currentDay: true, completedAt: true, configSnapshot: true, days: { select: { d2c: true } } },
+    }),
+    prisma.caseAttempt.findMany({ where: { userId, status: 'SUBMITTED', submittedAt: by }, select: { caseSlug: true, score: true } }),
+    prisma.dailyAnswer.findMany({ where: { userId, createdAt: by }, select: { correct: true } }),
+  ]);
+  const runs: PracticeRun[] = [];
+  let index = -1;
+  for (const c of campaigns) {
+    // Another run finished later counts as it stood then: under way. Its later days are close enough.
+    const p = toPracticeRun(c.completedAt && c.completedAt > run.completedAt ? { ...c, status: 'ACTIVE' } : c);
+    if (!p) continue;
+    if (c.id === campaignId) index = runs.length;
+    runs.push(p);
+  }
+  if (index < 0) return null;
+  const cases: Record<string, number> = {};
+  for (const a of attempts) cases[a.caseSlug] = Math.max(cases[a.caseSlug] ?? 0, a.score ?? 0);
+  // Streak badges come from days practised, not from one run, so they are left out here.
+  return runReward({ runs, cases, dailyScores: dailies.map(d => d.correct), activeDays: [], today: istDayKey(run.completedAt) }, index);
 }
 
 /**
@@ -55,14 +97,11 @@ export async function getProgress(userId: string, now = new Date(), role = 'USER
   const personalBests: Record<string, PersonalBest> = {};
   const runs: PracticeRun[] = [];
   for (const c of campaigns) {
-    const slug = (JSON.parse(c.configSnapshot) as CampaignConfigSnapshot).scenarioSlug;
-    const brief = BRIEFS.find(b => b.slug === slug);
-    if (!slug || !brief) continue;
-    const days = c.days.filter(d => d.d2c);
-    if (days.length === 0) continue;
-    const profit = days.reduce((sum, d) => sum + (JSON.parse(d.d2c!) as D2cDayResult).deliveredProfit, 0);
-    runs.push({ slug, days: c.currentDay, finished: c.status === 'COMPLETED', profit, brand: brief.category, situation: brief.situation });
-    if (c.status !== 'COMPLETED') continue;
+    const run = toPracticeRun(c);
+    if (!run) continue;
+    runs.push(run);
+    if (!run.finished) continue;
+    const { slug, profit } = run;
     const current = personalBests[slug];
     personalBests[slug] = {
       bestProfit: current ? Math.max(current.bestProfit, profit) : profit,

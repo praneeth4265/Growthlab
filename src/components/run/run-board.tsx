@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { callFor, countCalls } from '@/domain/retention/calls';
+import { CountUp } from './count-up';
 import { DayTrack } from './day-track';
 import { describeDecision } from './decisions';
 import { METRICS, PHASE, PROFIT, inr, type RunDay } from './metrics';
+import { Parcels, parcelTime } from './parcels';
 import './run.css';
 
 interface Props {
@@ -15,7 +18,9 @@ interface Props {
   /** The ROAS that breaks even once returns, GST and fees are paid. */
   need: number | null;
   events?: Array<{ dayNumber: number; visibleHeadline: string }>;
-  decisions?: Array<{ dayNumber: number; type: string; payload: unknown }>;
+  decisions?: Array<{ dayNumber: number; type: string; payload: unknown; guess?: string | null }>;
+  /** The run being replayed: same luck, other choices. */
+  lastRun?: RunDay[] | null;
   actions?: React.ReactNode;
   /** Leaves out the full number list, for someone's first days. */
   simple?: boolean;
@@ -26,12 +31,23 @@ interface Props {
 }
 
 /** A run in one screen: money so far, a block per day, and both sides of the selected day. */
-export function RunBoard({ title, days, totalDays, totalBudget, need, events = [], decisions = [], actions, simple, story, children }: Props) {
+export function RunBoard({ title, days, totalDays, totalBudget, need, events = [], decisions = [], lastRun, actions, simple, story, children }: Props) {
   const latest = days[days.length - 1];
-  const hasStore = Boolean(latest?.store);
+  // A day with the ads paused has no store result, so ask the whole run.
+  const hasStore = days.some(d => d.store);
   const [metricKey, setMetricKey] = useState(hasStore ? PROFIT.key : 'roas');
   // Remembering which day was newest when a day was picked brings the board back to today after the next run.
-  const [picked, setPicked] = useState({ day: latest?.dayNumber ?? 1, at: days.length });
+  const [picked, setPicked] = useState({ day: 0, at: -1 });
+  const [opened] = useState(days.length);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // A new day starts at the top, for the eye and for the keyboard.
+  const shown = useRef(days.length);
+  useEffect(() => {
+    if (days.length === shown.current) return;
+    shown.current = days.length;
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }, [days.length]);
   if (!latest) return null;
 
   const selected = picked.at === days.length ? picked.day : latest.dayNumber;
@@ -42,26 +58,38 @@ export function RunBoard({ title, days, totalDays, totalBudget, need, events = [
   const s = day.store;
   const spent = days.reduce((n, d) => n + d.spend, 0);
   const profit = days.reduce((n, d) => n + (d.store?.deliveredProfit ?? 0), 0);
+  // Only a day that has just run plays out: parcels land, the returned ones turn, then the money moves.
+  const justRan = days.length > opened || days.length === 1;
+  const arriving = justRan && picked.at !== days.length;
+  const wait = justRan && latest.store ? parcelTime(latest.store.orders, latest.store.rtoOrders) : 0;
+  const outcomes = days.map(d => ({ dayNumber: d.dayNumber, profit: d.store?.deliveredProfit ?? null }));
+  const call = callFor(outcomes.find(d => d.dayNumber === day.dayNumber)!, decisions);
+  const calls = countCalls(outcomes, decisions);
+  const lastRunSoFar = hasStore && lastRun?.length ? lastRun.filter(d => d.dayNumber <= latest.dayNumber).reduce((n, d) => n + (d.store?.deliveredProfit ?? 0), 0) : null;
+  const ahead = lastRunSoFar === null ? 0 : Math.round(profit - lastRunSoFar);
   const news = events.filter(e => e.dayNumber === day.dayNumber);
   const change = decisions.find(d => d.dayNumber === day.dayNumber - 1);
   const pick = (n: number) => setPicked({ day: n, at: days.length });
 
   return (
-    <div className="run">
-      <header className="run-top">
+    <div className="run" style={{ '--wait': `${wait}ms` } as React.CSSProperties}>
+      <header className="run-top" data-arriving={arriving}>
         <div className="run-head">
-          <h1>{title}</h1>
+          <h1 ref={heading} tabIndex={-1}>{title}</h1>
           {actions && <div className="run-actions">{actions}</div>}
         </div>
         <div className="run-money" aria-live="polite">
           <p>
-            <strong data-loss={hasStore && profit < 0}>{hasStore ? inr(profit) : inr(spent)}</strong>
+            <strong data-loss={hasStore && profit < 0}><CountUp value={hasStore ? profit : spent} from={days.length === 1 ? 0 : undefined} wait={wait} show={inr} /></strong>
             <span>{hasStore ? 'profit after ads so far, counting delivered orders only' : 'spent on ads so far'}</span>
           </p>
           <p><b>Day {latest.dayNumber}</b> of {totalDays}<br />{inr(Math.max(totalBudget - spent, 0))} of the budget left</p>
         </div>
-        <p className="run-metric"><b>{metric.label}, day {day.dayNumber}: {value === null ? 'none' : metric.show(value)}</b> {metric.meaning}</p>
-        <DayTrack days={days} totalDays={totalDays} metric={metric} selected={day.dayNumber} onSelect={pick}
+        {lastRunSoFar !== null && <p key={`race-${days.length}`} className="run-race">{ahead === 0 ? 'Level with your last run at this point.' : <><b>{inr(Math.abs(ahead))} {ahead > 0 ? 'ahead of' : 'behind'}</b> your last run at this point.</>}</p>}
+        {s && <Parcels key={day.dayNumber} orders={s.orders} delivered={s.deliveredOrders} returned={s.rtoOrders} arriving={arriving && day === latest} />}
+        {call && <p key={`call-${day.dayNumber}`} className="run-call" data-arriving={arriving && day === latest}><b>{call.right ? 'You called it.' : 'Not this time.'}</b> You said day {day.dayNumber} would {call.guess === 'MADE' ? 'make' : 'lose'} money. {calls.right} of {calls.of} called so far.</p>}
+        <p key={`metric-${days.length}`} className="run-metric"><b>{metric.label}, day {day.dayNumber}: {value === null ? 'none' : metric.show(value)}</b> {metric.meaning}</p>
+        <DayTrack days={days} totalDays={totalDays} metric={metric} selected={day.dayNumber} onSelect={pick} arriving={arriving} last={lastRun}
           mark={metric.key === 'roas' && need ? { value: need, label: `${need.toFixed(2)}× breaks even` } : null} />
       </header>
 

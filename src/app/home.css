@@ -5,7 +5,6 @@
   --font-body: var(--font-anek), ui-sans-serif, system-ui, sans-serif;
   --gutter: clamp(1.25rem, 4vw, 4rem);
   --section: clamp(5rem, 11vw, 10rem);
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   background: var(--color-bone);
   color: var(--color-ink);

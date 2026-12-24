@@ -39,6 +39,8 @@ export const decisionSchema = z.discriminatedUnion('type', [
 export const advanceCampaignSchema = z.strictObject({
   expectedCurrentDay: z.number().int().min(0),
   decision: decisionSchema,
+  /** The player's guess: will the next day make money or lose it? */
+  guess: z.enum(['MADE', 'LOST']).optional(),
 });
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;

@@ -6,6 +6,8 @@ import { Art } from '@/components/art/art';
 import { BreakEven } from '@/components/campaign/break-even-card';
 import { inr, toRunDay } from '@/components/run/metrics';
 import { RunBoard } from '@/components/run/run-board';
+import { GuessStep } from '@/components/run/guess-step';
+import { countCalls, type Guess } from '@/domain/retention/calls';
 import {
   DEMO_CHOICES,
   DEMO_DAYS,
@@ -65,6 +67,7 @@ export function DemoClient() {
   const [state, setState] = useState<DemoState | null>(null);
   const [error, setError] = useState('');
   const [choiceId, setChoiceId] = useState('hold');
+  const [asking, setAsking] = useState(false);
   const config = useMemo(() => demoConfig(), []);
   const breakEven = useMemo(() => demoBreakEven(), []);
   // When this visit started a fresh demo; null for a resumed one.
@@ -81,10 +84,11 @@ export function DemoClient() {
     save(next);
   };
 
-  const choose = (decision: (typeof DEMO_CHOICES)[number]['decision']) => {
+  const choose = (decision: (typeof DEMO_CHOICES)[number]['decision'], guess?: Guess) => {
     if (!state) return;
+    setAsking(false);
     try {
-      const next = advanceDemo(state, decision);
+      const next = advanceDemo(state, decision, guess);
       if (isDemoFinished(next) && !isDemoFinished(state)) {
         track('demo_completed', {
           demo_id: DEMO_ID,
@@ -95,7 +99,8 @@ export function DemoClient() {
       save(next);
       setError('');
       setChoiceId('hold');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // The board brings itself back to the top; the end screen replaces it.
+      if (isDemoFinished(next)) window.scrollTo({ top: 0, behavior: 'instant' });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -137,6 +142,7 @@ export function DemoClient() {
   if (isDemoFinished(state)) {
     const debrief = generateRunDebrief(config, days, state.history);
     const t = debrief.totals!;
+    const calls = countCalls(days.map(d => ({ dayNumber: d.dayNumber, profit: d.d2c?.deliveredProfit ?? null })), state.history);
     return (
       <>
         <header className="brief-head has-art">
@@ -150,6 +156,7 @@ export function DemoClient() {
         <div className="brief-body demo-end">
           <section>
             <h2>What happened</h2>
+            {calls.of > 0 && <p className="calls"><b>You called {calls.right} of {calls.of} days.</b></p>}
             <ul>{debrief.findings.slice(0, 4).map(f => <li key={f}>{f}</li>)}</ul>
           </section>
           <section>
@@ -176,7 +183,7 @@ export function DemoClient() {
       decisions={state.history} simple={days.length <= 2}
       story={<div className="run-story"><p>{feedback.whatChanged}</p><p><b>Why:</b> {feedback.why}</p></div>}
     >
-      <form className="desk" onSubmit={e => { e.preventDefault(); choose(choice.decision); }}>
+      <form className="desk" onSubmit={e => { e.preventDefault(); setAsking(true); }}>
         <fieldset>
           <legend>Change one thing before day {next}</legend>
           {DEMO_CHOICES.map(c => {
@@ -185,7 +192,7 @@ export function DemoClient() {
             return (
               <div key={c.id} className="desk-row" data-on={on}>
                 <label>
-                  <input type="radio" name="decision" checked={on} disabled={reason !== null} onChange={() => setChoiceId(c.id)} />
+                  <input type="radio" name="decision" checked={on} disabled={reason !== null} onChange={() => { setChoiceId(c.id); setAsking(false); }} />
                   <span>{c.label}</span>
                 </label>
                 {(on || reason) && <div className="desk-more"><p>{reason ?? c.hint}</p></div>}
@@ -194,7 +201,9 @@ export function DemoClient() {
           })}
         </fieldset>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" className="btn btn-ink">Run day {next}</button>
+        {asking
+          ? <GuessStep day={next} choice={choice.label} ask onRun={g => choose(choice.decision, g)} onBack={() => setAsking(false)} />
+          : <button type="submit" className="btn btn-ink">Run day {next}</button>}
       </form>
     </RunBoard>
   );

@@ -2,11 +2,12 @@
 
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { useRouter } from 'next/navigation';
-import { use, useCallback, useEffect, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 import { ReplayButton } from '@/components/campaign/replay-button';
 import { DecisionDesk } from '@/components/run/decision-desk';
 import type { RunDay } from '@/components/run/metrics';
 import { RunBoard } from '@/components/run/run-board';
+import type { Guess } from '@/domain/retention/calls';
 import type { DecisionInput } from '@/domain/simulation/types';
 import type { CampaignSummary, PublicCampaignConfig } from '@/server/campaign-dto';
 
@@ -14,7 +15,9 @@ interface State {
   campaign: CampaignSummary;
   config: PublicCampaignConfig;
   days: RunDay[];
-  decisions: Array<{ dayNumber: number; type: string; payload: unknown }>;
+  decisions: Array<{ dayNumber: number; type: string; payload: unknown; guess: string | null }>;
+  /** The run this one replays, for comparison. */
+  lastRun: RunDay[] | null;
   events: Array<{ dayNumber: number; visibleHeadline: string }>;
 }
 
@@ -45,18 +48,6 @@ export default function CampaignPage({ params }: { params: Promise<{ campaignId:
     load().catch(e => setError((e as Error).message));
   }, [load]);
 
-  // Back up to the new day once the confirm box has gone; it returns focus to the button as it closes, which stops a scroll.
-  const day = state?.campaign.currentDay ?? 0;
-  const shown = useRef(0);
-  useEffect(() => {
-    if (!day) return;
-    const first = shown.current === 0;
-    shown.current = day;
-    if (first) return;
-    const t = setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 450);
-    return () => clearTimeout(t);
-  }, [day]);
-
   const act = async (work: () => Promise<void>) => {
     setBusy(true);
     setError('');
@@ -72,24 +63,24 @@ export default function CampaignPage({ params }: { params: Promise<{ campaignId:
     }
   };
 
-  const advance = (decision: DecisionInput, key: string) => act(async () => {
+  const advance = (decision: DecisionInput, key: string, guess?: Guess) => act(async () => {
     await post(`/api/campaigns/${campaignId}/advance`, {
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
-      body: JSON.stringify({ expectedCurrentDay: state!.campaign.currentDay, decision }),
+      body: JSON.stringify({ expectedCurrentDay: state!.campaign.currentDay, decision, guess }),
     });
   });
   const setStatus = (to: 'pause' | 'resume' | 'abandon') => act(() => post(`/api/campaigns/${campaignId}/${to}`));
 
   if (!state) return <p className="run-wait" role={error ? 'alert' : 'status'}>{error || 'Opening your campaign…'}</p>;
 
-  const { campaign, config, days, decisions, events } = state;
+  const { campaign, config, days, decisions, events, lastRun } = state;
   const { status } = campaign;
   return (
     <>
       {error && <p role="alert" className="run-alert">{error}</p>}
       <RunBoard
         title={campaign.title} days={days} totalDays={campaign.totalDays} totalBudget={config.totalBudget}
-        need={config.breakEven?.trueBreakEvenRoas ?? null} events={events} decisions={decisions}
+        need={config.breakEven?.trueBreakEvenRoas ?? null} events={events} decisions={decisions} lastRun={lastRun}
         actions={(status === 'ACTIVE' || status === 'PAUSED') && (
           <>
             {status === 'ACTIVE' && <button type="button" className="btn btn-line" disabled={busy} onClick={() => void setStatus('pause')}>Save for later</button>}
@@ -98,7 +89,7 @@ export default function CampaignPage({ params }: { params: Promise<{ campaignId:
         )}
       >
         {status === 'ACTIVE' ? (
-          <DecisionDesk currentDay={campaign.currentDay} allowedActions={config.allowedActions} busy={busy} onConfirm={advance} />
+          <DecisionDesk currentDay={campaign.currentDay} allowedActions={config.allowedActions} busy={busy} hasStore={days.some(d => d.store)} onConfirm={advance} />
         ) : (
           <div className="desk desk-note">
             <h2>{status === 'PAUSED' ? 'This run is on hold' : 'You gave up this run'}</h2>

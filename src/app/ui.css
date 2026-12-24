@@ -25,6 +25,7 @@
   --color-cast: oklch(0.24 0.045 165 / 0.28);
   --color-bar-tax: oklch(0.72 0.03 165);
   --color-kraft: oklch(0.76 0.078 68); /* cardboard, only for parcels */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .ui { --gutter: clamp(1.25rem, 4vw, 4rem); font-size: 1.0625rem; line-height: 1.5; font-synthesis: none; -webkit-font-smoothing: antialiased; }
@@ -81,7 +82,7 @@
 .frame-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.75rem; padding: 1.25rem var(--gutter); border-top: 1px solid var(--color-line); font-size: 0.9375rem; color: var(--color-ink-soft); }
 .frame-foot a, .frame-foot button { min-height: 2rem; display: inline-flex; align-items: center; }
 .frame-foot a:hover, .frame-foot button:hover { text-decoration: underline; }
-@media (prefers-reduced-motion: reduce) { .ui *, .ui *::before, .ui *::after { transition-duration: 0.01ms !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ui *, .ui *::before, .ui *::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; animation: none !important; } }
 
 /* Astryx controls wear this site's colours. Its stylesheet sets these on :root inside a layer, so these win. */
 :root {
@@ -98,7 +99,9 @@
 @media (max-width: 52rem) { .bar details.only-small { display: block; } .bar .bar-go { margin-left: 0; } }
 .ui dialog h2 { font-size: 1.5rem; line-height: 1.15; margin-bottom: 0.5rem; }
 ::selection { background: var(--color-ink); color: var(--color-paper); }
-@media (max-width: 52rem) { .habit span { display: none; } .bar-end { gap: 0.75rem; } .bar .bar-end .bar-go { padding: 0 0.75rem; font-size: 0.9375rem; } }
+/* A guest's extra button leaves no room for the points beside the menu on a tablet */
+@media (max-width: 66rem) { .habit span { display: none; } .bar nav { gap: 1.25rem; } .bar .wordmark { margin-right: 0.25rem; } }
+@media (max-width: 52rem) { .bar-end { gap: 0.75rem; } .bar .bar-end .bar-go { padding: 0 0.75rem; font-size: 0.9375rem; } }
 @media (max-width: 40rem) { .bar > div { gap: 0.5rem; } .bar .wordmark { margin-right: auto; } .bar-end .bar-go { display: none; } .bar > div > .bar-go { padding: 0 0.8rem; margin-left: 0.25rem; } }
 
 /* A link that leads nowhere */

@@ -60,9 +60,28 @@
   .report-do, .explain .btn { display: none; }
 }
 
-.report-earned { display: grid; grid-template-columns: 15rem minmax(0, 34rem); gap: 1.5rem 3rem; align-items: center; background: var(--color-haldi-light); border-radius: 10px; padding: clamp(1rem, 2.5vw, 2rem); }
-.report-earned img { width: 100%; height: auto; border-radius: 8px; }
-.report-earned > div { display: grid; gap: 0.9rem; justify-items: start; }
+/* What the run earned, straight after the result */
+.reward { min-height: 10rem; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 26rem); gap: 1rem clamp(1.25rem, 3vw, 3rem); align-items: center; padding: 1.25rem var(--gutter); background: var(--color-paper); border-bottom: 1px solid var(--color-line); }
+.reward-kabu { position: relative; width: 7.5rem; }
+.reward-kabu img { position: relative; display: block; width: 100%; height: auto; border-radius: 10px; }
+.reward-sum { display: grid; gap: 0.35rem; }
+.ui .reward h2 { font-size: clamp(1.75rem, 3.2vw, 2.75rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.ui .reward .reward-rank { font-size: 1.375rem; font-weight: 650; }
+.reward ul { list-style: none; margin: 0.35rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.reward li { padding: 0.35rem 0.8rem; border-radius: 5px; background: var(--color-haldi); font-weight: 650; }
+.reward li small { font-weight: 450; margin-right: 0.25rem; }
+.reward-road { display: grid; gap: 0.5rem; font-variant-numeric: tabular-nums; }
 .earned-bar { width: 100%; height: 1rem; border-radius: 3px; background: var(--color-line); overflow: clip; }
 .earned-bar i { display: block; height: 100%; background: var(--color-vermilion); transform-origin: left; transform: scaleX(var(--v)); }
-@media (max-width: 40rem) { .report-earned { grid-template-columns: minmax(0, 1fr); } .report-earned img { width: 11rem; } }
+/* Played once. Kabu hops, the points count, the bar moves on; a new rank or badge adds a few flying parcels. */
+.reward[data-play='true'] img { animation: hop 620ms linear(0, 0.5 22%, 1 45%, 0.94 60%, 1 76%, 1) 200ms backwards; }
+@keyframes hop { from { transform: translateY(1.25rem) rotate(-6deg) scale(0.9); } }
+.reward[data-play='true'] .earned-bar i { animation: gain 700ms var(--ease) 950ms backwards; }
+@keyframes gain { from { transform: scaleX(var(--from)); } }
+.reward[data-play='true'] :is(.reward-rank, li) { animation: settle 240ms var(--ease) 950ms backwards; }
+.reward-kabu i { position: absolute; left: calc(50% - 0.4rem); top: calc(50% - 0.4rem); width: 0.8rem; height: 0.8rem; border-radius: 2px; background: var(--color-kraft); opacity: 0; animation: fling 900ms var(--ease) 420ms; }
+.reward-kabu i:nth-child(3n) { background: var(--color-vermilion); }
+.reward-kabu i:nth-child(3n + 1) { background: var(--color-bottle); }
+@keyframes fling { from { opacity: 1; transform: rotate(var(--a)) translateY(-2rem); } 60% { opacity: 1; } to { opacity: 0; transform: rotate(var(--a)) translateY(-6.5rem) rotate(160deg); } }
+@media (max-width: 56rem) { .reward { grid-template-columns: 6rem minmax(0, 1fr); } .reward-kabu { width: 6rem; } .reward-road { grid-column: 1 / -1; } }
+@media print { .reward { display: none; } }

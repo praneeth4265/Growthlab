@@ -32,6 +32,7 @@ export async function POST(
       validated.expectedCurrentDay,
       validated.decision as DecisionInput,
       idempotencyKey,
+      validated.guess,
     );
 
     if (campaign.status === 'COMPLETED') syncAfterResponse(user.id);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RANKS, badges, longestStreak, points, rankFor, type Practice } from '../../src/domain/retention/rewards';
+import { RANKS, badges, longestStreak, points, rankFor, runReward, type Practice } from '../../src/domain/retention/rewards';
 
 const none: Practice = { runs: [], cases: {}, dailyScores: [], activeDays: [], today: '2026-12-23' };
 
@@ -12,6 +12,22 @@ describe('points', () => {
     const run = { slug: 'a', days: 14, finished: true, profit: -10, brand: 'FASHION', situation: 'LAUNCH' } as const;
     expect(points({ ...none, runs: [run, run, run] })).toBe(240);
     expect(points({ ...none, runs: [run, { ...run, profit: 5 }] })).toBe(290); // beating a loss still pays once
+  });
+});
+
+describe('runReward', () => {
+  const run = { slug: 'a', days: 14, finished: true, profit: 900, brand: 'FASHION', situation: 'LAUNCH' } as const;
+  it('gives a first finished run its points, rank and badges', () => {
+    // 140 for the days, 100 for finishing, 50 for profit. 290 is past the 150 of the second rank.
+    const r = runReward({ ...none, runs: [run] }, 0);
+    expect(r).toMatchObject({ points: 290, total: 290, rankUp: true, shareBefore: 0 });
+    expect(r.rank.name).toBe(RANKS[1].name);
+    expect(r.badges.map(b => b.id)).toEqual(['first-day', 'in-the-black']);
+  });
+  it('gives a replay only what it improved', () => {
+    const lost = { ...run, profit: -10 };
+    expect(runReward({ ...none, runs: [lost, run] }, 1)).toMatchObject({ points: 50, rankUp: false });
+    expect(runReward({ ...none, runs: [run, run] }, 1)).toMatchObject({ points: 0, rankUp: false, badges: [] });
   });
 });
 
