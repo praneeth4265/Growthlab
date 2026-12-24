@@ -5,7 +5,7 @@ Read this first when you pick the project up in a new session or a different Cla
 ## In one minute
 
 - **Product:** a free, 18+, Meta-style paid-ads simulator on Indian D2C economics. Learners run 14-day campaigns and are scored on delivered profit after cash-on-delivery returns, not on ROAS. It is a solo portfolio project. The site stays up for good; only the automations and ads run for one launch month.
-- **Live:** https://growthlab-phi.vercel.app (Vercel project `growthlab`), deployed from `main`.
+- **Live:** https://growthlab-phi.vercel.app (Vercel project `growthlab`), deployed from `main`. The redesign, the audit fixes and the livelier runs all went live on 24 December (`80ff8dd`).
 - **Repo:** https://github.com/praneeth4265/Growthlab (public). Work happens on `asli-roas-lab`; `main` is moved forward to it.
 - **State:** all four build weeks are done and live. 336 tests pass. There is one admin account (the owner).
 - **Paused:** n8n on Railway, HubSpot and Brevo. Resume after 10 January 2027, from "Resume the automations" below.
@@ -42,7 +42,7 @@ Details: `docs/ARCHITECTURE.md` (one status section per week), `docs/ECONOMICS.m
 - HubSpot, Brevo and n8n are set up before launch, not after.
 - n8n is hosted on Railway, not on n8n Cloud (about €24 a month).
 
-## UI redesign (branch `ui-redesign`, not live)
+## UI redesign (branch `ui-redesign`, live)
 
 The owner asked to drop the old dark UI completely and rebuild it: 3D, physical, momentum when you click or flick things, designer quality.
 
@@ -57,13 +57,12 @@ The owner asked to drop the old dark UI completely and rebuild it: 3D, physical,
   - **Guests:** role `GUEST`, a real account without a name or email. Any two campaigns and two cases (`domain/retention/guest.ts`, enforced in `server/guest-service.ts`). Signing up turns the same row into the new account, so nothing is lost. Signing in to an account that already exists does not merge the guest's runs. The daily cron deletes guests who stay away for 30 days.
   - **Habit:** daily five (`domain/retention/daily.ts`), points, ranks and badges worked out from practice on record (`rewards.ts`), and a progress page (`/dashboard`) with streak, daily goal, road and badges.
   - **Rebuilt:** sign-in, sign-up, break-even planner, about. Settings, batches, glossary, custom campaign, admin, methodology and privacy are restyled by `src/app/doc.css` over their old markup.
-- **Before going live:** the database has a new table, `DailyAnswer`. Run `push-turso.ts` (preview, then `--apply`) before pushing to `main`.
 - **Next:** a test on a real phone.
 - **Astryx:** used for the confirm dialogs and segmented controls. Its stylesheet sets `--color-text-primary`, `--color-success` and others on `:root`; the last `:root` block in `ui.css` points them back at our colours, so keep it.
 - **Tools installed:** skills `hallmark`, `unslop`, `hairline-adopt`, `hairline-create` in `~/.claude/skills`; packages `three`, `@react-three/fiber`, `@react-three/drei`, `@lucasmarkes/hairline`, `@astryxdesign/core`. 21st.dev needs the owner to add its plugin.
 - Check pages with `node ~/.claude/skills/hallmark/scripts/sloplint.mjs <files>`.
 
-### Livelier runs (24 December, committed, not live)
+### Livelier runs (24 December, live)
 
 - **Guess first.** Before each day the player says whether it will make or lose money (`run/guess-step.tsx`). This replaced the "are you sure" box. The guess is saved in `Decision.guess`; the one stored with day n is about day n + 1 (`domain/retention/calls.ts`). It earns no points and does not touch the score. Not asked in custom campaigns or on a paused day.
 - **Parcels.** A new day lands as kraft boxes, the returned ones turn vermilion, then the money counts (`parcels.tsx`, `count-up.tsx`). At most 20 boxes; busy days say how many orders one box stands for.
@@ -71,7 +70,8 @@ The owner asked to drop the old dark UI completely and rebuild it: 3D, physical,
 - **Race your last run.** A replay shows the last finished run with the same seed as a dashed outline, and how far ahead or behind you are.
 - **Calm rules, keep them:** one thing moves at a time, only after the player acts, never blocking the next click; charts do not animate when the metric changes; reduced motion shows the result at once. No sounds, lives, random prizes or daily confetti.
 - `--ease` was only defined on the home page, so small transitions in the app never ran. It is now in `ui.css`.
-- **Before going live:** `Decision` has a new column, `guess`. Run `npm run db:push:turso` (preview, then `-- --apply`) before pushing to `main`, or runs will fail.
+- The live database has the new `Decision.guess` column. A signed-in run with guesses was tested on this computer only, not on the live site.
+- Do not download many files from the live site with a script: Vercel's bot protection then answers 403 to scripts from that address for a while. Browsers still get in.
 - **Ideas not built yet:** case answers one at a time; the flame and points ticking in the top bar.
 
 ### Mental models behind the habit loop
