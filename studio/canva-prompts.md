@@ -1,8 +1,6 @@
 # Canva picture prompts
 
-The owner finds the path-traced renders visually poor. Replace every one with a Canva picture (square unless noted), from the Pro account. Save each as `originals/<name>.jpg`, delete `out/<name>.png`, then run `node export.mjs`.
-
-Done in Canva: `fashion-launch`, `fashion-scale`, `fashion-festive`, `fashion-profit-fix`, `beauty-launch`. Made but not placed yet (free account): `beauty-scale` = MAHeiWw9cUc, `beauty-festive` = job AaKiQsjIE9YZuWjDGfLHWA.
+**Done, 24 December 2026.** All of these were made in Google Flow with Nano Banana 3 at 2K, 0 credits. For a new picture: paste the shared rules and one scene into the same Flow project, download it, save it as `originals/<name>.jpg`, then run `node export.mjs`. For Kabu, tell Flow to use KABU-HELLO as the reference.
 
 **Every prompt starts:** "Premium studio still-life photograph, square." **and ends:** "Hard sunlight from the left, long crisp shadows. High-end Indian campaign set design, real materials, tactile, sculptural. No people, no text, no letters, no numbers, blank labels, no logos, no watermark."
 
