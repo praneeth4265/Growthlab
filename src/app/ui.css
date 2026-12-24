@@ -100,3 +100,11 @@
 ::selection { background: var(--color-ink); color: var(--color-paper); }
 @media (max-width: 52rem) { .habit span { display: none; } .bar-end { gap: 0.75rem; } .bar .bar-end .bar-go { padding: 0 0.75rem; font-size: 0.9375rem; } }
 @media (max-width: 40rem) { .bar > div { gap: 0.5rem; } .bar .wordmark { margin-right: auto; } .bar-end .bar-go { display: none; } .bar > div > .bar-go { padding: 0 0.8rem; margin-left: 0.25rem; } }
+
+/* A link that leads nowhere */
+.dead-end { max-width: 60rem; margin-inline: auto; padding: clamp(2rem, 6vw, 5rem) var(--gutter); display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); align-items: center; gap: 1.5rem clamp(1.5rem, 5vw, 4rem); }
+.dead-end img { width: 100%; height: auto; border-radius: 6px; }
+.dead-end h1 { font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; text-wrap: balance; }
+.dead-end p { margin-block: 0.75rem 1.5rem; font-size: 1.125rem; max-width: 34rem; }
+.dead-end div > div { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+@media (max-width: 40rem) { .dead-end { grid-template-columns: 1fr; } .dead-end img { max-width: 12rem; } }

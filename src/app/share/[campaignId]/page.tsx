@@ -13,6 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ campaignI
   const s = await getShareSummary(campaignId);
   if (!s) return { title: 'Shared run | GrowthLab' };
   return {
+    robots: { index: false },
     title: `${inr(s.deliveredProfit)} profit after ads on “${s.briefTitle}” | GrowthLab`,
     description: `Platform ROAS ${s.platformRoas.toFixed(2)}× against a true break-even of ${s.trueBreakEvenRoas?.toFixed(2) ?? '—'}×. Can you beat it on the same brief? Free paid-ads simulator, modelled results.`,
   };
@@ -28,7 +29,7 @@ export default async function SharePage({ params }: { params: Promise<{ campaign
       <PublicHeader />
       <TrackOnMount name="share_card_viewed" params={{ content_type: 'run', item_id: campaignId }} />
       <main className="doc">
-        <p className="text-xs font-semibold text-brand-400">A finished 14-day run</p>
+        <p className="text-xs font-semibold text-brand-400">A finished {s.days}-day run</p>
         <h1 className="text-2xl sm:text-3xl font-extrabold">{s.briefTitle}</h1>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-xl bg-surface-1 border border-border-subtle p-4">

@@ -38,7 +38,9 @@ const STORAGE_KEY = 'asli-roas-demo-v1';
 function loadSaved(): DemoState | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as DemoState) : null;
+    const saved = raw ? (JSON.parse(raw) as DemoState) : null;
+    // Anything unreadable starts a new demo instead of breaking the page on every visit.
+    return saved && saved.seed && Array.isArray(saved.snapshots) && saved.snapshots.length > 0 && Array.isArray(saved.history) ? saved : null;
   } catch {
     return null;
   }

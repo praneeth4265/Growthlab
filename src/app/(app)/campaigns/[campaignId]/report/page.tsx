@@ -83,7 +83,7 @@ export default function ReportPage({ params }: { params: Promise<{ campaignId: s
         </div>
         <div className="report-do">
           <ReplayButton campaignId={campaignId} className="btn btn-ink" />
-          <ShareButton campaignId={campaignId} />
+          {t && <ShareButton campaignId={campaignId} />}
           <a href={`/api/campaigns/${campaignId}/export.csv`} download className="btn btn-line">Download the numbers</a>
           <button type="button" className="btn btn-line" onClick={() => window.print()}>Print</button>
         </div>
@@ -142,7 +142,7 @@ export default function ReportPage({ params }: { params: Promise<{ campaignId: s
           <h2 id="choices-title">Every choice you made</h2>
           <div className="run-scroll" tabIndex={0} role="region" aria-label="Your choices">
             <table className="report-choices">
-              <thead><tr><th scope="col">Day</th><th scope="col">You chose</th><th scope="col">What you could see</th><th scope="col">Verdict</th><th scope="col">ROAS, next 3 days</th></tr></thead>
+              <thead><tr><th scope="col">Day</th><th scope="col">You chose</th><th scope="col">What you could see</th><th scope="col">Verdict</th><th scope="col">{t ? 'Order profit per ₹ of ads, next 3 days' : 'ROAS, next 3 days'}</th></tr></thead>
               <tbody>
                 {debrief.decisionReviews.map(r => (
                   <tr key={r.dayNumber}>

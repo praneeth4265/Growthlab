@@ -1,6 +1,6 @@
 import { assertAccount } from '@/server/guest-service';
 import { NextResponse } from 'next/server';
-import { errorResponse } from '@/server/http-errors';
+import { errorResponse, readJson } from '@/server/http-errors';
 import { requireAuthUser } from '@/server/permissions';
 import { enforceRateLimit } from '@/server/rate-limit';
 import { setUserOrganisation } from '@/server/gtm/organisation-service';
@@ -12,7 +12,7 @@ export async function PUT(request: Request) {
     const user = await requireAuthUser();
     assertAccount(user);
     await enforceRateLimit(`org-set:${user.id}`, 20, 60 * 60);
-    const result = await setUserOrganisation(user.id, await request.json());
+    const result = await setUserOrganisation(user.id, await readJson(request));
     syncAfterResponse(user.id);
     return NextResponse.json(result);
   } catch (error) {

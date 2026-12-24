@@ -3,7 +3,8 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { after } from 'next/server';
 import { prisma } from './db';
-import { ServiceError } from './http-errors';
+import { ServiceError, isUniqueConstraintError } from './http-errors';
+import { passwordProblem } from '../lib/password';
 import { CONSENT_VERSION } from '../lib/consent';
 import { randomCode } from '../lib/codes';
 import { automationsEnabled, enqueue } from './gtm/outbox';
@@ -15,12 +16,17 @@ import type { RequestContext } from './request-context';
 
 export const registerSchema = z.strictObject({
   email: z.email('Enter a valid email address.').max(200),
-  password: z.string().min(8, 'Password must be at least 8 characters.').max(200),
+  password: z.string().max(200),
   name: z.string().trim().min(1, 'Name is required.').max(100),
   /** Worked out in the browser from the date of birth, which is never sent. */
   isAdult: z.literal(true, 'You must be 18 or older to create an account.'),
   turnstileToken: z.string().max(4000).optional(),
+}).superRefine((v, ctx) => {
+  const problem = passwordProblem(v.password, v.email);
+  if (problem) ctx.addIssue({ code: 'custom', path: ['password'], message: problem });
 });
+
+const emailTaken = () => new ServiceError('EMAIL_TAKEN', 409, 'An account with this email already exists.');
 
 /**
  * After any new account: copy first-touch attribution and the cookie consent
@@ -80,12 +86,14 @@ export async function onNewAccount(userId: string, ctx: RequestContext, method: 
 export async function registerWithPassword(body: unknown, ctx: RequestContext, guestId?: string) {
   const input = registerSchema.parse(body);
   const email = input.email.toLowerCase();
-  if (await prisma.user.findUnique({ where: { email } })) {
-    throw new ServiceError('EMAIL_TAKEN', 409, 'An account with this email already exists.');
-  }
+  if (await prisma.user.findUnique({ where: { email } })) throw emailTaken();
   const data = { email, name: input.name, password: await bcrypt.hash(input.password, 12), role: 'USER', isAdult: true };
-  const claimed = guestId ? await prisma.user.updateMany({ where: { id: guestId, role: 'GUEST' }, data }) : null;
-  const user = claimed?.count ? { id: guestId! } : await prisma.user.create({ data });
+  const save = async () => {
+    const claimed = guestId ? await prisma.user.updateMany({ where: { id: guestId, role: 'GUEST' }, data }) : null;
+    return claimed?.count ? { id: guestId! } : prisma.user.create({ data });
+  };
+  // Two sign-ups for one email at the same moment: the second gets the same answer as a later one.
+  const user = await save().catch(e => { throw isUniqueConstraintError(e) ? emailTaken() : e; });
   const tracking = await onNewAccount(user.id, ctx, 'credentials', true);
   return { id: user.id, ...tracking };
 }
@@ -193,6 +201,9 @@ export async function deleteAccount(userId: string) {
     }
     await tx.trackingEvent.updateMany({ where: { userId }, data: { userId: null, anonId: null } });
     await tx.consentRecord.updateMany({ where: { userId }, data: { userId: null, anonId: null } });
+    await tx.scoreReview.deleteMany({ where: { userId } });
+    // Messages about this person that were already sent still hold their email.
+    if (user) await tx.outboxMessage.deleteMany({ where: { topic: 'contact.upsert', payload: { contains: JSON.stringify(user.email) } } });
     await tx.user.delete({ where: { id: userId } });
   });
 }

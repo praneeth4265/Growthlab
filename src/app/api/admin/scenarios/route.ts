@@ -1,51 +1,43 @@
 import { NextResponse } from 'next/server';
+import { errorResponse, isUniqueConstraintError, readJson, ServiceError } from '@/server/http-errors';
 import { requireAdminUser } from '@/server/permissions';
 import { createScenarioDraftSchema } from '@/validation/scenario';
-import { validateScenarioConfig } from '@/server/scenario-service';
 import { prisma } from '@/server/db';
-import { z } from 'zod';
 
 export async function POST(request: Request) {
   try {
     await requireAdminUser();
-    const body = await request.json();
+    const body = await readJson(request);
     const validated = createScenarioDraftSchema.parse(body);
 
-    const scenario = await prisma.scenario.create({
+    // One nested write, so a failure cannot leave a scenario without a version.
+    const { versions, ...scenario } = await prisma.scenario.create({
       data: {
         slug: validated.slug,
         title: validated.title,
         status: 'DRAFT',
+        versions: {
+          create: {
+            version: 1,
+            title: validated.title,
+            summary: validated.summary,
+            industry: validated.industry,
+            difficulty: validated.difficulty,
+            durationDays: validated.durationDays,
+            totalBudget: validated.totalBudget,
+            learningOutcome: validated.learningOutcome,
+            config: JSON.stringify(validated.config),
+          },
+        },
       },
+      include: { versions: true },
+    }).catch(e => {
+      throw isUniqueConstraintError(e) ? new ServiceError('SLUG_TAKEN', 409, 'A scenario with this slug already exists.') : e;
     });
 
-    const version = await prisma.scenarioVersion.create({
-      data: {
-        scenarioId: scenario.id,
-        version: 1,
-        title: validated.title,
-        summary: validated.summary,
-        industry: validated.industry,
-        difficulty: validated.difficulty,
-        durationDays: validated.durationDays,
-        totalBudget: validated.totalBudget,
-        learningOutcome: validated.learningOutcome,
-        config: JSON.stringify(validated.config),
-      },
-    });
-
-    return NextResponse.json({ scenario, version }, { status: 201 });
+    return NextResponse.json({ scenario, version: versions[0] }, { status: 201 });
   } catch (error) {
-    const msg = (error as Error).message;
-    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Forbidden — ADMIN role required' }, { status: 403 });
-
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation failed', details: error.issues }, { status: 422 });
-    }
-
-    console.error('Error creating scenario draft:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return errorResponse(error, 'Error creating scenario draft');
   }
 }
 
@@ -61,11 +53,6 @@ export async function GET() {
 
     return NextResponse.json(scenarios);
   } catch (error) {
-    const msg = (error as Error).message;
-    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-
-    console.error('Error listing scenarios:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return errorResponse(error, 'Error listing scenarios');
   }
 }

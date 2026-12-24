@@ -93,7 +93,7 @@ export default function CustomPracticePage() {
             }`}>
               {step > s.num ? '✓' : s.num}
             </div>
-            <span className={`text-xs font-semibold ${step === s.num ? 'text-text-primary' : 'text-text-tertiary'}`}>
+            <span className={`text-xs font-semibold ${step === s.num ? 'text-text-primary' : 'hidden sm:inline text-text-tertiary'}`}>
               {s.label}
             </span>
           </div>
@@ -104,8 +104,10 @@ export default function CustomPracticePage() {
       {step === 1 && (
         <div className="space-y-6 animate-fade-in">
           <div>
-            <label className="block text-sm font-bold text-text-primary mb-2">Campaign Title</label>
+            <label htmlFor="campaign-title" className="block text-sm font-bold text-text-primary mb-2">Campaign Title</label>
             <input
+              id="campaign-title"
+              maxLength={100}
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}

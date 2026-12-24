@@ -12,6 +12,7 @@ export async function getPublishedScenarios() {
     where: { status: 'PUBLISHED' },
     include: {
       versions: {
+        where: { publishedAt: { not: null } },
         orderBy: { version: 'desc' },
         take: 1,
       },
@@ -47,6 +48,7 @@ export async function getScenarioPreview(slug: string) {
     where: { slug },
     include: {
       versions: {
+        where: { publishedAt: { not: null } },
         orderBy: { version: 'desc' },
         take: 1,
       },
@@ -88,6 +90,9 @@ export function validateScenarioConfig(config: CampaignConfigSnapshot): {
 } {
   const errors: string[] = [];
 
+  if (!config?.initialHiddenState || !config.targets || !Array.isArray(config.allowedActions)) {
+    return { valid: false, errors: ['The configuration is incomplete: it needs a starting state, targets and allowed actions.'] };
+  }
   if (!config.scenarioTitle) errors.push('Title is required');
   if (config.durationDays < 7 || config.durationDays > 60) errors.push('Duration must be between 7 and 60 days');
   if (config.totalBudget < 5000) errors.push('Budget must be at least ₹5,000');

@@ -2,7 +2,7 @@ import { assertAccount } from '@/server/guest-service';
 import { NextResponse } from 'next/server';
 import { syncAfterResponse } from '@/server/gtm/contact-sync';
 import { z } from 'zod';
-import { errorResponse } from '@/server/http-errors';
+import { errorResponse, readJson } from '@/server/http-errors';
 import { requireSignedIn } from '@/server/permissions';
 import { deleteAccount, getAccount, updateAccount } from '@/server/account-service';
 
@@ -19,7 +19,7 @@ export async function PATCH(request: Request) {
   try {
     const user = await requireSignedIn();
     assertAccount(user);
-    await updateAccount(user.id, await request.json());
+    await updateAccount(user.id, await readJson(request));
     syncAfterResponse(user.id);
     return NextResponse.json({ ok: true });
   } catch (error) {
@@ -33,7 +33,7 @@ const deleteSchema = z.strictObject({ confirm: z.literal('DELETE', 'Type DELETE 
 export async function DELETE(request: Request) {
   try {
     const user = await requireSignedIn();
-    deleteSchema.parse(await request.json());
+    deleteSchema.parse(await readJson(request));
     await deleteAccount(user.id);
     return NextResponse.json({ ok: true });
   } catch (error) {

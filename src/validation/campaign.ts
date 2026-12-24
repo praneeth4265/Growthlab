@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 export const createCampaignSchema = z.object({
-  scenarioSlug: z.string().optional(),
-  title: z.string().min(1, 'Title is required').max(100),
+  scenarioSlug: z.string().min(1).optional(),
+  title: z.string().trim().min(1, 'Title is required').max(100),
   industry: z.enum(['FASHION', 'SKINCARE', 'EDTECH', 'FITNESS', 'RESTAURANT']),
   durationDays: z.coerce.number().int().min(7).max(60),
   totalBudget: z.number().min(10000).max(500000),

@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { DeadEnd } from '@/components/shared/dead-end';
 import { PublicHeader } from '@/components/shared/public-header';
 
 /** A trainer's join link. Without an account, joining goes through sign-up and back. */
@@ -31,11 +32,12 @@ export default function JoinBatchPage({ params }: { params: Promise<{ code: stri
     setBusy(true);
     setError('');
     const res = await fetch('/api/batches/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
-    if (res.status === 401) {
+    const data = await res.json().catch(() => ({}));
+    // A guest needs a real account too; what they did as a guest moves into it.
+    if (res.status === 401 || data.code === 'ACCOUNT_NEEDED') {
       router.push(`/sign-up?callbackUrl=${encodeURIComponent(`/join/${code}`)}`);
       return;
     }
-    const data = await res.json();
     if (res.status === 403 && data.code === 'AGE_REQUIRED') {
       router.push(`/confirm-age?callbackUrl=${encodeURIComponent(`/join/${code}`)}`);
       return;
@@ -50,7 +52,8 @@ export default function JoinBatchPage({ params }: { params: Promise<{ code: stri
       <PublicHeader />
       <main className="doc">
         {!batchName && !error && <p className="text-sm text-text-tertiary">Checking the link…</p>}
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        {error && batchName && <p role="alert" className="text-sm text-danger">{error}</p>}
+        {error && !batchName && <DeadEnd title="This join link does not work">{error} Ask your trainer for a fresh link, or start on your own.</DeadEnd>}
         {batchName && !joined && (
           <>
             <h1 className="text-2xl font-extrabold">Join &ldquo;{batchName}&rdquo;</h1>

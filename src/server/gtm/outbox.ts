@@ -64,7 +64,7 @@ export async function drainOutbox({ limit = 20, now = new Date() } = {}) {
         signal: AbortSignal.timeout(25_000),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await prisma.outboxMessage.update({ where: { id: m.id }, data: { status: 'SENT', sentAt: new Date(), lastError: null } });
+      await prisma.outboxMessage.update({ where: { id: m.id }, data: { status: 'SENT', sentAt: new Date(), lastError: null, ...(m.topic === 'contact.delete' ? { payload: '{}' } : {}) } });
       sent++;
     } catch (error) {
       failed++;

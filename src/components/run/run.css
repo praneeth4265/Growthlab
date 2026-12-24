@@ -141,3 +141,5 @@
 .has-art > :is(h1, .even) { grid-column: 1; }
 .has-art .even > div strong { font-size: clamp(3rem, 7.2vw, 6.75rem); }
 @media (max-width: 56rem) { .has-art { grid-template-columns: minmax(0, 1fr); } .has-art > * { grid-column: 1 !important; grid-row: auto !important; } .has-art > img { aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: 1.5rem; order: -1; } }
+/* Small red figures need the deeper red to stay readable on bone. */
+.run td[data-loss='true'], .report td[data-loss='true'] { color: var(--color-vermilion-deep); }

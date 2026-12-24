@@ -28,6 +28,15 @@ const PERMISSION_ERRORS: Record<string, { status: number; message: string }> = {
   NOT_FOUND: { status: 404, message: 'Not found' },
 };
 
+/** The request body as JSON, or a 400 when it is empty or broken. */
+export async function readJson(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    throw new ServiceError('BAD_JSON', 400, 'The request could not be read.');
+  }
+}
+
 /** Convert any thrown error into a JSON response. Unknown errors become a logged 500. */
 export function errorResponse(error: unknown, context: string): NextResponse {
   if (error instanceof ServiceError) {

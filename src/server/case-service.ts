@@ -13,6 +13,8 @@ import {
   type EvidenceTable,
 } from '../domain/cases/engine';
 import { recordServerEvent } from './tracking';
+import type { AuthUser } from './permissions';
+import { assertMayPlayCase } from './guest-service';
 import { scoreBand } from '../lib/tracking/events';
 import { SKILL_LABELS, type CaseAnswer, type CaseDefinition, type CaseRun } from '../domain/cases/types';
 
@@ -119,9 +121,11 @@ export async function startOrResumeAttempt(userId: string, slug: string) {
 }
 
 /** Unlock one evidence report, spending its time cost. */
-export async function unlockEvidence(userId: string, attemptId: string, cardId: string) {
-  const attempt = await ownedAttempt(userId, attemptId);
+export async function unlockEvidence(user: AuthUser, attemptId: string, cardId: string) {
+  const attempt = await ownedAttempt(user.id, attemptId);
   if (attempt.status !== 'IN_PROGRESS') throw new ServiceError('ATTEMPT_CLOSED', 409, 'This attempt has already been submitted.');
+  // Asked again here: a guest could have started every case before opening a report in any.
+  await assertMayPlayCase(user, attempt.caseSlug);
   const def = requireCase(attempt.caseSlug);
   const card = EVIDENCE_CARDS.find(c => c.id === cardId);
   if (!card) throw new ServiceError('UNKNOWN_CARD', 422, 'Unknown report.');
@@ -151,9 +155,11 @@ const answerSchema = z.strictObject({
 });
 
 /** Score an attempt and reveal the answers. */
-export async function submitAttempt(userId: string, attemptId: string, body: unknown) {
+export async function submitAttempt(user: AuthUser, attemptId: string, body: unknown) {
+  const userId = user.id;
   const attempt = await ownedAttempt(userId, attemptId);
   if (attempt.status !== 'IN_PROGRESS') throw new ServiceError('ATTEMPT_CLOSED', 409, 'This attempt has already been submitted.');
+  await assertMayPlayCase(user, attempt.caseSlug);
   const def = requireCase(attempt.caseSlug);
   const input = answerSchema.parse(body);
 

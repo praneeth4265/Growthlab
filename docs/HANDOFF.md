@@ -1,4 +1,4 @@
-# Handoff: where the project stands (23 December 2026)
+# Handoff: where the project stands (24 December 2026)
 
 Read this first when you pick the project up in a new session or a different Claude account. It records what was built, what is live, what was decided and why, and what comes next. This repo is public, so there are no emails, keys or passwords here. The full conversation is in `private/chat-log.md`, on the owner's computer only.
 
@@ -7,7 +7,7 @@ Read this first when you pick the project up in a new session or a different Cla
 - **Product:** a free, 18+, Meta-style paid-ads simulator on Indian D2C economics. Learners run 14-day campaigns and are scored on delivered profit after cash-on-delivery returns, not on ROAS. It is a solo portfolio project. The site stays up for good; only the automations and ads run for one launch month.
 - **Live:** https://growthlab-phi.vercel.app (Vercel project `growthlab`), deployed from `main`.
 - **Repo:** https://github.com/praneeth4265/Growthlab (public). Work happens on `asli-roas-lab`; `main` is moved forward to it.
-- **State:** all four build weeks are done and live. 298 tests pass. There is one admin account (the owner).
+- **State:** all four build weeks are done and live. 329 tests pass. There is one admin account (the owner).
 - **Paused:** n8n on Railway, HubSpot and Brevo. Resume after 10 January 2027, from "Resume the automations" below.
 - **Now:** UI redesign on the `ui-redesign` branch. See below.
 
@@ -77,6 +77,20 @@ The owner asked to drop the old dark UI completely and rebuild it: 3D, physical,
 | Cobra effect, avoided | Replays do not pay twice, so points cannot be farmed |
 
 Left out on purpose: hearts that run out, fake scarcity, invented user counts, and leaderboards (the owner cut those).
+
+## Security and bug audit (24 December)
+
+Every server route was read, and a copy of the site on this computer was attacked and played through (all 12 campaigns, all 10 cases, 1,800 random runs, 7,500 daily questions). The live site only got light, read-only checks.
+
+**Fixed:** Next.js 16.2.12 to 16.5.3 and Prisma to 7.10.1 (known holes), 23 unused packages removed; a sign-in link that could send people to another site; sessions that outlived a deleted account or a removed admin role (`server/session-guard.ts` checks the cookie against the account on every request); guests could finish all ten cases instead of two; sign-in guessing limits, with emails hashed in the limiter; sign-up limits raised to 40 an hour and 100 guests a day per address, because a classroom shares one; easy and over-long passwords refused (`lib/password.ts`); security headers and a content security policy in `next.config.ts`; broken JSON answers 400; the run page returns to the top after each day; report, share and join-page faults; 404 and error pages; robots.txt, sitemap and page titles; names on the sliders.
+
+**When you add an outside script, image host or iframe, add it to the policy in `next.config.ts`,** or the browser will block it without a visible error.
+
+**Open, needs an email service (after 10 January):** confirming email addresses, and "forgot password". Until then a learner who forgets the password loses the account.
+
+**Open, smaller:** the Turnstile bot check is off until its keys exist. Sign-up says when an email already has an account. `npm audit` still lists 8 high notices, all inside the Prisma command-line tool, which never runs on the site; the only fix offered is Prisma 8. Vercel still holds unused `PRISMA_DATABASE_URL`, `POSTGRES_URL` and `DATABASE_URL`. The weekly email stops at 300 people. Someone who hammers one email address can lock its sign-in for 15 minutes; people already signed in are not affected.
+
+**Not tested:** Google sign-in, real emails, real phones, the AI explanation with a real key.
 
 ## Hosting and accounts
 

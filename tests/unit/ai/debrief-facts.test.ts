@@ -18,6 +18,7 @@ describe('debrief facts', () => {
   it('formats the key numbers the way the learner sees them', () => {
     const byKey = Object.fromEntries(facts.map(f => [f.key, f.display]));
     expect(byKey).toMatchObject({ spend: '₹1,40,000', platformRoas: '1.69×', rtoRate: '11%', deliveredProfit: '−₹22,716', trueBreakEvenRoas: '2.89×', finalScore: '62' });
+    expect(facts.find(f => f.key === 'scoreMax')?.display).toBe('1,000'); // runs are scored out of 1,000, not 100
   });
 
   it('lets the AI repeat numbers from the rule-based findings', () => {

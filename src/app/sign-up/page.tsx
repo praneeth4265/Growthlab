@@ -4,15 +4,18 @@ import { getSession, signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { useQueryString } from '@/components/auth/use-query-string';
 import { AuthPage, Field } from '@/components/auth/auth-page';
 import { GoogleButton } from '@/components/auth/google-button';
 import { Turnstile, turnstileRequired } from '@/components/auth/turnstile';
 import { isAdultFromDob } from '@/lib/age';
+import { passwordProblem } from '@/lib/password';
 import { safeCallbackPath } from '@/lib/safe-redirect';
 import { mirrorServerEvent } from '@/lib/tracking/client';
 
 export default function SignUpPage() {
   const router = useRouter();
+  const from = useQueryString();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [guest, setGuest] = useState(false);
@@ -31,6 +34,8 @@ export default function SignUpPage() {
     const adult = isAdultFromDob(form.dob, new Date());
     if (adult === null) return setError('Enter a valid date of birth.');
     if (!adult) return setError('GrowthLab is for people aged 18 and over, so we cannot make an account for you.');
+    const weak = passwordProblem(form.password, form.email);
+    if (weak) return setError(weak);
     if (turnstileRequired && !token) return setError('Please complete the security check.');
     setBusy(true);
     try {
@@ -65,7 +70,7 @@ export default function SignUpPage() {
         <button type="submit" className="btn btn-ink" disabled={busy}>{busy ? 'One moment…' : guest ? 'Save my progress' : 'Make my account'}</button>
       </form>
       <p className="auth-small">By making an account you agree to how your data is handled, set out in the <Link href="/privacy">privacy notice</Link>.</p>
-      <p>Already have an account? <Link href="/sign-in">Sign in</Link></p>
+      <p>Already have an account? <Link href={`/sign-in${from}`}>Sign in</Link></p>
     </AuthPage>
   );
 }

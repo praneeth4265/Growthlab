@@ -8,6 +8,12 @@ import { hitRateLimit } from './rate-limit';
 import { ipKey, requestContext } from './request-context';
 import { onNewAccount } from './account-service';
 import { createGuest } from './guest-service';
+import { passwordMark, refreshToken } from './session-guard';
+
+/** Compared against when no account has the email, so both answers take the same time. */
+const NO_ACCOUNT_HASH = bcrypt.hashSync('no such account', 12);
+/** The sign-in page turns this into its own message. */
+const TOO_MANY = 'TOO_MANY_TRIES';
 
 /** Google sign-in is offered only when both keys are set. */
 export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -24,16 +30,19 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.email || !credentials?.password) return null;
         const email = credentials.email.toLowerCase();
 
-        // 10 attempts per 15 minutes for each IP and email pair.
-        const ip = (req?.headers?.['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim();
-        const limit = await hitRateLimit(`signin:${ipKey(ip)}:${email}`, 10, 15 * 60);
-        if (!limit.ok) return null;
+        // Per 15 minutes: 10 tries for one email from one address, 150 from one address (a
+        // classroom shares one), 100 for one email from everywhere. Emails are stored hashed.
+        const ip = ipKey((req?.headers?.['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim());
+        const who = ipKey(email);
+        for (const [key, limit] of [[`signin:${ip}:${who}`, 10], [`signin-ip:${ip}`, 150], [`signin-email:${who}`, 100]] as const) {
+          if (!(await hitRateLimit(key, limit, 15 * 60)).ok) throw new Error(TOO_MANY);
+        }
 
         const user = await prisma.user.findUnique({ where: { email } });
-        if (!user?.password) return null;
-        if (!(await bcrypt.compare(credentials.password, user.password))) return null;
+        const matches = await bcrypt.compare(credentials.password, user?.password ?? NO_ACCOUNT_HASH);
+        if (!user?.password || !matches) return null;
 
-        return { id: user.id, email: user.email, name: user.name, role: user.role, isAdult: user.isAdult };
+        return { id: user.id, email: user.email, name: user.name, role: user.role, isAdult: user.isAdult, pw: passwordMark(user.password) };
       },
     }),
     // Play before signing up. The person has just confirmed on screen that they are 18 or over.
@@ -44,9 +53,9 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials, req) {
         if (credentials?.adult !== 'yes') return null;
         const ip = (req?.headers?.['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim();
-        if (!(await hitRateLimit(`guest:${ipKey(ip)}`, 20, 24 * 60 * 60)).ok) return null;
+        if (!(await hitRateLimit(`guest:${ipKey(ip)}`, 100, 24 * 60 * 60)).ok) return null;
         const g = await createGuest();
-        return { id: g.id, email: g.email, name: null, role: g.role, isAdult: true };
+        return { id: g.id, email: g.email, name: null, role: g.role, isAdult: true, pw: passwordMark(null) };
       },
     }),
     ...(googleEnabled
@@ -85,18 +94,26 @@ export const authOptions: NextAuthOptions = {
             token.id = dbUser.id;
             token.role = dbUser.role;
             token.isAdult = dbUser.isAdult;
+            token.pw = passwordMark(dbUser.password);
           }
         } else {
-          const u = user as { id: string; role?: string; isAdult?: boolean };
+          const u = user as { id: string; role?: string; isAdult?: boolean; pw?: string };
           token.id = u.id;
+          token.pw = u.pw;
           token.role = u.role ?? 'USER';
           token.isAdult = u.isAdult === true;
         }
-      } else if (token.id && token.isAdult !== true) {
-        // Until the age is confirmed, re-check the account on each request.
-        const dbUser = await prisma.user.findUnique({ where: { id: token.id as string }, select: { isAdult: true, role: true } });
-        token.isAdult = dbUser?.isAdult === true;
-        if (dbUser) token.role = dbUser.role;
+      } else if (token.id) {
+        // Cookies last 30 days, so every request checks them against the account as it is now.
+        // If the database cannot be reached the cookie stands: guests cannot sign in again.
+        const account = await prisma.user
+          .findUnique({ where: { id: token.id as string }, select: { isAdult: true, role: true, password: true } })
+          .catch(() => undefined);
+        if (account === undefined) return token;
+        const fresh = refreshToken(token, account);
+        // next-auth clears the cookie when this callback throws.
+        if (!fresh) throw new Error('SESSION_ENDED');
+        return fresh;
       }
       return token;
     },

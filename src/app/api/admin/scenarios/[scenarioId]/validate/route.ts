@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/server/http-errors';
 import { requireAdminUser } from '@/server/permissions';
 import { validateScenarioConfig } from '@/server/scenario-service';
 import { prisma } from '@/server/db';
@@ -27,11 +28,6 @@ export async function POST(
     const validationResult = validateScenarioConfig(config);
     return NextResponse.json(validationResult);
   } catch (error) {
-    const msg = (error as Error).message;
-    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-
-    console.error('Error validating scenario:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return errorResponse(error, 'Error validating scenario');
   }
 }

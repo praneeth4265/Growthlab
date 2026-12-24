@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { errorResponse } from '@/server/http-errors';
+import { errorResponse, readJson } from '@/server/http-errors';
 import { requireAdminUser } from '@/server/permissions';
 import { getScoreReview, recordScoreReview } from '@/server/gtm/admin-metrics';
 
@@ -15,7 +15,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     await requireAdminUser();
-    await recordScoreReview(await request.json());
+    await recordScoreReview(await readJson(request));
     return NextResponse.json({ ok: true });
   } catch (error) {
     return errorResponse(error, 'Error saving score review');

@@ -8,6 +8,7 @@ import { billData } from '@/components/home/bill-data';
 import { Brands, type HomeBrand } from '@/components/home/brands';
 import { CaseDrum, type DrumCase } from '@/components/home/case-drum';
 import { Fortnight, type FortnightDay } from '@/components/home/fortnight';
+import { Goodbye } from '@/components/home/goodbye';
 import { Hero } from '@/components/home/hero';
 import { CookieSettingsButton } from '@/components/consent/consent-manager';
 import { BRIEFS, CATEGORY_PROFILES } from '@/domain/briefs/catalogue';
@@ -49,6 +50,7 @@ export default function HomePage() {
   return (
     <div className="home">
       <a href="#main" className="skip">Skip to content</a>
+      <Goodbye />
       <header className="home-nav">
         <Link href="/" className="wordmark">GrowthLab</Link>
         <nav aria-label="Main">

@@ -4,7 +4,7 @@ import { enforceRateLimit } from '@/server/rate-limit';
 import { requireAuthUser, requireCampaignOwner } from '@/server/permissions';
 import { advanceCampaign } from '@/server/campaign-service';
 import { advanceCampaignSchema } from '@/validation/campaign';
-import { errorResponse } from '@/server/http-errors';
+import { errorResponse, readJson } from '@/server/http-errors';
 import type { DecisionInput } from '@/domain/simulation/types';
 
 export async function POST(
@@ -25,7 +25,7 @@ export async function POST(
       );
     }
 
-    const validated = advanceCampaignSchema.parse(await request.json());
+    const validated = advanceCampaignSchema.parse(await readJson(request));
 
     const campaign = await advanceCampaign(
       campaignId,

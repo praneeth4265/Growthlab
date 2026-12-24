@@ -4,6 +4,7 @@ import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useQueryString } from '@/components/auth/use-query-string';
 import { AuthPage, Field } from '@/components/auth/auth-page';
 import { GoogleButton } from '@/components/auth/google-button';
 import { startAsGuest } from '@/components/auth/guest';
@@ -14,6 +15,7 @@ export default function SignInPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<'guest' | 'account' | null>(null);
 
+  const from = useQueryString();
   const enter = () => { router.push(safeCallbackPath(window.location.search)); router.refresh(); };
   const guest = async () => {
     setBusy('guest');
@@ -27,7 +29,7 @@ export default function SignInPage() {
     setError('');
     const res = await signIn('credentials', { email: form.get('email'), password: form.get('password'), redirect: false }).catch(() => undefined);
     if (res && !res.error) return enter();
-    setError(res ? 'That email and password do not match.' : 'Something went wrong. Please try again.');
+    setError(!res ? 'Something went wrong. Please try again.' : res.error === 'TOO_MANY_TRIES' ? 'Too many tries. Please wait 15 minutes, then try again.' : 'That email and password do not match.');
     setBusy(null);
   };
 
@@ -45,7 +47,7 @@ export default function SignInPage() {
         <Field label="Password" id="password" name="password" type="password" autoComplete="current-password" required />
         <button type="submit" className="btn btn-line" disabled={busy !== null}>{busy === 'account' ? 'Signing in…' : 'Sign in'}</button>
       </form>
-      <p>No account yet? <Link href="/sign-up">Make one, free</Link></p>
+      <p>No account yet? <Link href={`/sign-up${from}`}>Make one, free</Link></p>
     </AuthPage>
   );
 }

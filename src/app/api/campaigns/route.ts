@@ -4,14 +4,14 @@ import { requireAuthUser } from '@/server/permissions';
 import { assertMayPlayCampaign } from '@/server/guest-service';
 import { createCampaign } from '@/server/campaign-service';
 import { createCampaignSchema } from '@/validation/campaign';
-import { errorResponse } from '@/server/http-errors';
+import { errorResponse, readJson } from '@/server/http-errors';
 import { prisma } from '@/server/db';
 
 export async function POST(request: Request) {
   try {
     const user = await requireAuthUser();
     await enforceRateLimit(`run-create:${user.id}`, 30, 3600);
-    const validated = createCampaignSchema.parse(await request.json());
+    const validated = createCampaignSchema.parse(await readJson(request));
     await assertMayPlayCampaign(user, validated.scenarioSlug);
     const campaign = await createCampaign(user.id, validated);
     return NextResponse.json(campaign, { status: 201 });

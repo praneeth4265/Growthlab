@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/server/db';
-import { errorResponse, isUniqueConstraintError } from '@/server/http-errors';
+import { errorResponse, isUniqueConstraintError, readJson } from '@/server/http-errors';
 import { getAuthUser } from '@/server/permissions';
 import { enforceRateLimit } from '@/server/rate-limit';
 import { ipKey, requestContext } from '@/server/request-context';
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     if (!ctx.consent || (!ctx.consent.analytics && !ctx.consent.ads)) return new NextResponse(null, { status: 204 });
     await enforceRateLimit(`events:${ipKey(ctx.ip)}`, 60, 60);
 
-    const input = schema.parse(await request.json());
+    const input = schema.parse(await readJson(request));
     if (!isClientEvent(input.name)) return new NextResponse(null, { status: 204 });
     const user = await getAuthUser();
     // Anonymous visitors confirm they are 18+ when they turn on ads measurement.

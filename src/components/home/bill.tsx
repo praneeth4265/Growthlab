@@ -61,7 +61,7 @@ export function Bill({ brands }: { brands: BillBrand[] }) {
         </fieldset>
         <label className="slider">
           <span>Orders paid in cash on delivery <output>{cod}%</output></span>
-          <input type="range" min={0} max={100} step={1} value={cod} onChange={e => setCod(Number(e.target.value))}
+          <input type="range" aria-label="Orders paid in cash on delivery" min={0} max={100} step={1} value={cod} onChange={e => setCod(Number(e.target.value))}
             style={{ '--fill': `${cod}%` } as React.CSSProperties} />
         </label>
         <p className="bill-need">

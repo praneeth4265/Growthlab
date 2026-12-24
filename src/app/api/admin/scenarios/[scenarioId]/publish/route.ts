@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse, readJson } from '@/server/http-errors';
 import { requireAdminUser } from '@/server/permissions';
 import { publishScenarioSchema } from '@/validation/scenario';
 import { validateScenarioConfig } from '@/server/scenario-service';
@@ -12,8 +13,8 @@ export async function POST(
   try {
     await requireAdminUser();
     const { scenarioId } = await params;
-    const body = await request.json();
-    const validated = publishScenarioSchema.parse(body);
+    const body = await readJson(request);
+    publishScenarioSchema.parse(body);
 
     const scenario = await prisma.scenario.findUnique({
       where: { id: scenarioId },
@@ -37,7 +38,7 @@ export async function POST(
     }
 
     // Transactionally update scenario status to PUBLISHED and set publishedAt
-    const updated = await prisma.$transaction(async (tx: any) => {
+    const updated = await prisma.$transaction(async tx => {
       await tx.scenarioVersion.update({
         where: { id: latestVersion.id },
         data: { publishedAt: new Date() },
@@ -52,11 +53,6 @@ export async function POST(
 
     return NextResponse.json(updated);
   } catch (error) {
-    const msg = (error as Error).message;
-    if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-
-    console.error('Error publishing scenario:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return errorResponse(error, 'Error publishing scenario');
   }
 }

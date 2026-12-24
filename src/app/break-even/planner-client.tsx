@@ -100,7 +100,7 @@ export function PlannerClient() {
           <h2 id="yours-title">Put in yours</h2>
           {SLIDERS.map(s => (
             <label key={s.field} className="plan-slide"><span>{s.label}<output>{pct(state[s.field])}</output></span>
-              <input type="range" min={0} max={s.max} step={1} value={Math.round(state[s.field] * 100)} onChange={e => set(s, e.target.value)} style={{ '--fill': `${(state[s.field] * 10000) / s.max}%` } as React.CSSProperties} />
+              <input type="range" aria-label={s.label} min={0} max={s.max} step={1} value={Math.round(state[s.field] * 100)} onChange={e => set(s, e.target.value)} style={{ '--fill': `${(state[s.field] * 10000) / s.max}%` } as React.CSSProperties} />
             </label>
           ))}
           <div className="plan-grid">{MAIN.map(input)}</div>

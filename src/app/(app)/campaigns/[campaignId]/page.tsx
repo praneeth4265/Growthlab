@@ -2,7 +2,7 @@
 
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { useRouter } from 'next/navigation';
-import { use, useCallback, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useRef, useState } from 'react';
 import { ReplayButton } from '@/components/campaign/replay-button';
 import { DecisionDesk } from '@/components/run/decision-desk';
 import type { RunDay } from '@/components/run/metrics';
@@ -45,6 +45,18 @@ export default function CampaignPage({ params }: { params: Promise<{ campaignId:
     load().catch(e => setError((e as Error).message));
   }, [load]);
 
+  // Back up to the new day once the confirm box has gone; it returns focus to the button as it closes, which stops a scroll.
+  const day = state?.campaign.currentDay ?? 0;
+  const shown = useRef(0);
+  useEffect(() => {
+    if (!day) return;
+    const first = shown.current === 0;
+    shown.current = day;
+    if (first) return;
+    const t = setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 450);
+    return () => clearTimeout(t);
+  }, [day]);
+
   const act = async (work: () => Promise<void>) => {
     setBusy(true);
     setError('');
@@ -52,6 +64,8 @@ export default function CampaignPage({ params }: { params: Promise<{ campaignId:
       await work();
       await load();
     } catch (e) {
+      // The day may have run even though the answer was lost, so show where the run really is.
+      await load().catch(() => undefined);
       setError((e as Error).message);
     } finally {
       setBusy(false);
@@ -63,7 +77,6 @@ export default function CampaignPage({ params }: { params: Promise<{ campaignId:
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
       body: JSON.stringify({ expectedCurrentDay: state!.campaign.currentDay, decision }),
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   const setStatus = (to: 'pause' | 'resume' | 'abandon') => act(() => post(`/api/campaigns/${campaignId}/${to}`));
 

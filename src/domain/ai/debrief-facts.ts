@@ -40,8 +40,8 @@ export function buildDebriefFacts({ debrief, totalDays, finalScore }: DebriefInp
     }
   }
   if (finalScore !== null) {
-    facts.push({ key: 'finalScore', label: 'Final score out of 100', value: finalScore, unit: 'count', display: String(finalScore) });
-    facts.push({ key: 'scoreMax', label: 'Maximum score', value: 100, unit: 'count', display: '100' });
+    facts.push({ key: 'finalScore', label: 'Final score out of 1,000', value: finalScore, unit: 'count', display: String(finalScore) });
+    facts.push({ key: 'scoreMax', label: 'Maximum score', value: 1000, unit: 'count', display: '1,000' });
   }
   const allowed: Fact[] = [...facts, ...debrief.findings.flatMap((f, i) => factsFromText(f, `finding${i}`))];
   return { facts, allowed };

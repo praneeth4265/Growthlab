@@ -678,6 +678,7 @@ export async function generateCampaignCsv(campaignId: string): Promise<string> {
 export interface ShareSummary {
   briefTitle: string;
   briefSlug: string | null;
+  days: number;
   deliveredProfit: number;
   platformRoas: number;
   trueBreakEvenRoas: number | null;
@@ -704,6 +705,7 @@ export async function getShareSummary(campaignId: string): Promise<ShareSummary 
   return {
     briefTitle: config.scenarioTitle,
     briefSlug: config.scenarioSlug ?? null,
+    days: campaign.currentDay,
     deliveredProfit: t.deliveredProfit,
     platformRoas: t.platformRoas,
     trueBreakEvenRoas: t.trueBreakEvenRoas,

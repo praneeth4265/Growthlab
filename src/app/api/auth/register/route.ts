@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { errorResponse, ServiceError } from '@/server/http-errors';
+import { errorResponse, readJson, ServiceError } from '@/server/http-errors';
 import { registerWithPassword } from '@/server/account-service';
 import { getAuthUser } from '@/server/permissions';
 import { enforceRateLimit } from '@/server/rate-limit';
@@ -9,8 +9,9 @@ import { verifyTurnstile } from '@/server/turnstile';
 export async function POST(request: Request) {
   try {
     const ctx = requestContext(request.headers);
-    await enforceRateLimit(`register:${ipKey(ctx.ip)}`, 5, 60 * 60);
-    const body = (await request.json()) as { turnstileToken?: string };
+    // A classroom shares one address, so this only stops bulk sign-ups.
+    await enforceRateLimit(`register:${ipKey(ctx.ip)}`, 40, 60 * 60);
+    const body = (await readJson(request)) as { turnstileToken?: string };
     if (!(await verifyTurnstile(body?.turnstileToken, ctx.ip))) {
       throw new ServiceError('BOT_CHECK_FAILED', 400, 'The security check did not pass. Please try again.');
     }

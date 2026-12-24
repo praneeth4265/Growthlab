@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { HeaderAction } from './header-action';
 
 /** Header for pages anyone can open. */
 export function PublicHeader() {
@@ -19,7 +20,7 @@ export function PublicHeader() {
             <Link href="/methodology">Sources</Link>
           </div>
         </details>
-        <Link href="/sign-up" className="btn btn-ink bar-go">Sign up free</Link>
+        <HeaderAction />
       </div>
     </header>
   );

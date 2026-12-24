@@ -14,4 +14,10 @@ describe('safeCallbackPath', () => {
     expect(safeCallbackPath('?callbackUrl=/%5Cevil.example')).toBe('/dashboard'); // encoded backslash
     expect(safeCallbackPath('?callbackUrl=javascript:alert(1)')).toBe('/dashboard');
   });
+
+  it('rejects control characters, which browsers drop from addresses', () => {
+    // "/<tab>/evil.example" is "//evil.example" to a browser.
+    for (const c of ['%09', '%0A', '%0D', '%00', '%7F']) expect(safeCallbackPath(`?callbackUrl=/${c}/evil.example`), c).toBe('/dashboard');
+    expect(safeCallbackPath('?callbackUrl=/cases?a=1%23top')).toBe('/cases?a=1#top');
+  });
 });
