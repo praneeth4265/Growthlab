@@ -17,8 +17,8 @@ const PEOPLE: Array<[string, string, ParcelPrint['payment']]> = [
 ];
 const COD_ONES = PEOPLE.flatMap(([, , pay], i) => (pay === 'COD' ? [i] : []));
 
-/** Dots that show on the red ground: bottle green, haldi, pale vermilion. */
-const FIELD = ['#0C3B2C', '#FFD200', '#FFC9B5'];
+/** The owner's choice of blue, red and yellow. */
+const FIELD = ['#2C64ED', '#F84240', '#FFD200'];
 
 function useMedia(query: string) {
   return useSyncExternalStore(
@@ -106,7 +106,7 @@ export function Hero({ brand, price, returnCost, need }: { brand: string; price:
         <Kinetic as="h1" id="hero-title" lines={['2× ROAS.', 'Still losing', 'money.']} />
         <p className="hero-lede">{brand} needs {need} to break even, because parcels like these come back. Learn to catch it before your first client does.</p>
         <div className="actions">
-          <Link href="/demo" className="btn btn-label">Run your first day</Link>
+          <Link href="/demo" className="btn btn-ink">Run your first day</Link>
           <Link href="/scenarios" className="link">See the 12 campaigns</Link>
         </div>
         <p className="hero-free">Free, and no sign-up to start. For people 18 and over.</p>
