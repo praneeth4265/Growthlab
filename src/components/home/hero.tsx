@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Kinetic } from '@/components/art/kinetic';
+import Antigravity from './antigravity';
 import type { ParcelHandle } from './parcel-scene';
 import type { ParcelPrint } from './parcel-textures';
 
@@ -16,11 +17,13 @@ const PEOPLE: Array<[string, string, ParcelPrint['payment']]> = [
 ];
 const COD_ONES = PEOPLE.flatMap(([, , pay], i) => (pay === 'COD' ? [i] : []));
 
-const reducedMotion = '(prefers-reduced-motion: reduce)';
-function useReducedMotion() {
+/** Dots that show on the red ground: bottle green, haldi, pale vermilion. */
+const FIELD = ['#0C3B2C', '#FFD200', '#FFC9B5'];
+
+function useMedia(query: string) {
   return useSyncExternalStore(
-    cb => { const m = window.matchMedia(reducedMotion); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
-    () => window.matchMedia(reducedMotion).matches,
+    cb => { const m = window.matchMedia(query); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
+    () => window.matchMedia(query).matches,
     () => false,
   );
 }
@@ -35,7 +38,8 @@ function canUseWebgl(): boolean {
 }
 
 export function Hero({ brand, price, returnCost, need }: { brand: string; price: string; returnCost: string; need: string }) {
-  const still = useReducedMotion();
+  const still = useMedia('(prefers-reduced-motion: reduce)');
+  const small = useMedia('(max-width: 56rem)');
   const stage = useRef<HTMLDivElement>(null);
   const handle = useRef<ParcelHandle | null>(null);
   const [setup, setSetup] = useState<{ returned: number; font: string } | null>(null);
@@ -94,6 +98,10 @@ export function Hero({ brand, price, returnCost, need }: { brand: string; price:
 
   return (
     <section className="hero" aria-labelledby="hero-title">
+      <Antigravity
+        className="hero-field" colors={FIELD} colorMode="flow" count={1000} magnetRadius={18} ringRadius={16}
+        particleSize={small ? 2 : 1} autoAnimate clickRipple
+      />
       <div className="hero-copy">
         <Kinetic as="h1" id="hero-title" lines={['2× ROAS.', 'Still losing', 'money.']} />
         <p className="hero-lede">{brand} needs {need} to break even, because parcels like these come back. Learn to catch it before your first client does.</p>

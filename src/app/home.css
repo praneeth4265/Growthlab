@@ -49,9 +49,11 @@ html:has(.home), body:has(.home) { overflow-x: clip; background: var(--color-bon
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-rows: 1fr auto;
   min-height: 100svh; padding: 5.25rem max(var(--gutter), calc((100vw - 88rem) / 2)) 1.75rem; column-gap: 1rem;
   color: var(--color-paper); overflow: clip;
-  /* The multiply tint keeps small white text above 4.5:1 on the sunlit part of the wall. */
-  background: var(--color-wall-tint) image-set(url('/art/hero-wall-1920.webp') 1x) right center / cover; background-blend-mode: multiply;
+  background: var(--color-vermilion-wall);
 }
+/* Dots drift behind everything and stay faint under the small text. */
+.hero-field { position: absolute; inset: 0; overflow: hidden; pointer-events: none; mask-image: radial-gradient(30rem 11rem at 22% 64%, rgb(0 0 0 / 0.3) 60%, #000 100%); }
+.antigravity__canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .hero-copy { position: relative; z-index: 2; pointer-events: none; }
 .hero-copy > * { pointer-events: auto; }
 .home .hero h1 { font-size: clamp(3rem, 6.6vw, 6.75rem); }
@@ -72,10 +74,11 @@ html:has(.home), body:has(.home) { overflow-x: clip; background: var(--color-bon
 .parcel-buttons[data-over='true'] span { opacity: 0; }
 
 @media (max-width: 56rem) {
-  .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; min-height: 0; padding-top: 5.75rem; background-position: 40% center; }
+  .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; min-height: 0; padding-top: 5.75rem; }
   .home .hero h1 { font-size: clamp(2.875rem, 13.4vw, 5.5rem); }
   .hero-stage { min-height: 0; aspect-ratio: 1 / 0.98; margin-top: 1rem; }
   .hero-canvas, .parcel-buttons[data-over='true'] { inset: -1rem calc(var(--gutter) * -1) -1rem; }
+  .hero-field { mask-image: linear-gradient(#000 20%, rgb(0 0 0 / 0.3) 26%, rgb(0 0 0 / 0.3) 52%, #000 58%); }
 }
 
 .hero-free { margin-top: 1rem !important; font-size: 1rem; }

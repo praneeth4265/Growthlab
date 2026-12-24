@@ -30,4 +30,4 @@
 - `kabu-worried`: looking into an opened empty parcel, two coins on the floor, blush backdrop
 - `kabu-asleep`: asleep on a parcel, eyes closed, celadon backdrop
 
-**hero-wall** (landscape 16:9, plain background for white text and 3D boxes): "Rough hand-plastered wall painted deep vermilion red, hard sunlight through a window frame and a palm frond casting long soft-edged shadows across it, empty, photographic, no objects, no text."
+**hero-wall**, no longer used (landscape 16:9, plain background for white text and 3D boxes): "Rough hand-plastered wall painted deep vermilion red, hard sunlight through a window frame and a palm frond casting long soft-edged shadows across it, empty, photographic, no objects, no text."

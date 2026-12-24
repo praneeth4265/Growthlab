@@ -2,7 +2,7 @@
 
 Holds and exports the still lifes on the site. Not part of the app: it has its own packages and never ships.
 
-- `originals/`: every picture on the site. Canva made the four fashion campaigns and `beauty-launch`; Google Flow (Nano Banana 3) made the other 23 on 24 December 2026. Prompts are in `canva-prompts.md`. Flow stamps a faint star in the lower right as its AI label, required in the owner's region. Leave it in.
+- `originals/`: every picture on the site. Canva made the four fashion campaigns and `beauty-launch`; Google Flow (Nano Banana 3) made the other 22 on 24 December 2026. Prompts are in `canva-prompts.md`. Flow stamps a faint star in the lower right as its AI label, required in the owner's region. Leave it in.
 - `scenes.js`, `kit.js`: the earlier 3D path-traced versions. Nothing on the site uses them now.
 
 ```bash
